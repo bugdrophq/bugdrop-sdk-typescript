@@ -124,6 +124,13 @@ widget repository. Copy that declaration verbatim to `packages/browser/src/widge
 when updating the supported options. The paired artifact test compares the two declarations and
 exercises the actual packaged SDK and hosted widget. The widget validates and renders the options.
 
+The SDK's required CI job runs the Widget repository's managed browser suite at an immutable
+Widget commit with the SDK package built from the current change. The suite loads one
+SHA-256-addressed managed widget build through the direct script tag and the packed SDK, then runs
+the same expectations for presentation, delivery, and recovery. Widget CI runs that suite against
+a pinned SDK commit. Update the counterpart pins in reviewed PRs after qualifying compatible
+changes to either repository. The hosted delivery check still verifies the deployed path separately.
+
 The optional presentation bootstrap uses `data-presentation` with a JSON envelope containing
 `version: 1` and `options`, bounded to 1024 UTF-16 code units. The widget stages its UI and dispatches
 a cancelable `bugdrop:presentation-ready` event on its own script, with the exact envelope as detail.

@@ -81,6 +81,23 @@ jobs:
           npm run beta:bundle
           npm run beta:check -- "dist/beta-$(git rev-parse HEAD)"
 
+      - name: Check out the qualified Widget suite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bugdrophq/bugdrop
+          ref: bbca21615fe64b608122727acffd4b6b5aff9a05
+          path: .widget-parity
+          persist-credentials: false
+
+      - name: Qualify the candidate SDK with the Widget parity suite
+        working-directory: .widget-parity
+        env:
+          BUGDROP_MANAGED_SDK_ROOT: ${{ github.workspace }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:widget:managed
+
       - name: Preserve coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
