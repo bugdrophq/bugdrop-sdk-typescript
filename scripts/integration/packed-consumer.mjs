@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
 import { checkBrowserTypes } from './browser-types.mjs';
 import { checkOptInExports } from './opt-in-exports.mjs';
+import { sha256 } from './verified-script.mjs';
 
 export async function installConsumer(repository) {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'bugdrop-consumer-')));
@@ -34,24 +35,7 @@ export async function installConsumer(repository) {
       );
       tarballs.push(join(directory, JSON.parse(output)[0].filename));
     }
-    await writeFile(
-      join(directory, 'package.json'),
-      JSON.stringify({ private: true, type: 'module' })
-    );
-    execFileSync(
-      'npm',
-      [
-        'install',
-        '--offline',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        '--package-lock=false',
-        ...tarballs,
-      ],
-      { cwd: directory, stdio: 'pipe' }
-    );
-    const require = createRequire(join(directory, 'package.json'));
+    const require = await installTarballs(directory, tarballs);
     for (const name of ['browser', 'server']) {
       const installed = await realpath(require.resolve(`@bugdrop/${name}`));
       assert.ok(installed.startsWith(join(directory, 'node_modules') + '/'));
@@ -82,12 +66,55 @@ export async function installConsumer(repository) {
     return {
       directory,
       versions,
+      browserArchive: tarballs[0],
       BugDrop,
       CommonJsBugDrop,
       close: () => rm(directory, { recursive: true, force: true }),
     };
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+async function installTarballs(directory, tarballs) {
+  await writeFile(
+    join(directory, 'package.json'),
+    JSON.stringify({ private: true, type: 'module' })
+  );
+  execFileSync(
+    'npm',
+    [
+      'install',
+      '--offline',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      '--package-lock=false',
+      ...tarballs,
+    ],
+    { cwd: directory, stdio: 'pipe' }
+  );
+  return createRequire(join(directory, 'package.json'));
+}
+
+export async function installPreviousBrowser(archive, expectedSha256) {
+  const bytes = await readFile(archive);
+  assert.equal(sha256(bytes), expectedSha256, 'Previous browser tarball SHA-256 mismatch');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'bugdrop-previous-browser-')));
+  const close = () => rm(directory, { recursive: true, force: true });
+  try {
+    const verifiedArchive = join(directory, 'previous-browser.tgz');
+    await writeFile(verifiedArchive, bytes);
+    const require = await installTarballs(directory, [verifiedArchive]);
+    const installed = await realpath(require.resolve('@bugdrop/browser'));
+    const installedPackage = join(directory, 'node_modules', '@bugdrop', 'browser');
+    assert.ok(installed.startsWith(join(installedPackage, 'dist') + '/'));
+    const { name, version } = JSON.parse(await readFile(join(installedPackage, 'package.json')));
+    assert.equal(name, '@bugdrop/browser');
+    return { directory, versions: { browser: version }, close };
+  } catch (error) {
+    await close();
     throw error;
   }
 }

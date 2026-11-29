@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto';
 import { chromium } from '@playwright/test';
+import { readVerifiedScript } from '../integration/verified-script.mjs';
 import { feedbackFor } from './verify.mjs';
-
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export const browserPhases = Object.freeze([
   'browser_launch',
@@ -58,14 +56,9 @@ export async function runBrowser(target, password, evidence, browserType = chrom
           return route.abort();
         }
         if (url === `${target.fixtureOrigin}/fixture.js` || url === target.widgetUrl) {
-          const response = await route.fetch({ maxRedirects: 0 });
-          const bytes = await response.body();
-          const expected =
+          const sha256 =
             url === target.widgetUrl ? target.widgetSha256 : target.fixtureBundleSha256;
-          if (response.status() !== 200 || sha256(bytes) !== expected) {
-            violation = true;
-            return route.abort();
-          }
+          const response = await readVerifiedScript(route, { url, sha256 });
           if (url === target.widgetUrl) widgetMatched = true;
           else fixtureMatched = true;
           return route.fulfill({ response });

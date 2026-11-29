@@ -43,7 +43,10 @@
     "beta:bundle": "node scripts/beta-bundle.mjs",
     "beta:check": "node scripts/check-beta-bundle.mjs",
     "heartbeat:run": "node scripts/heartbeat.mjs",
-    "test:heartbeat:unit": "node --test test/heartbeat/*.test.mjs"
+    "test:heartbeat:unit": "node --test test/heartbeat/*.test.mjs",
+    "test:widget-release": "npm run build && npm run test:widget-release:packed",
+    "test:widget-release:packed": "node --test test/widget-release/*.test.mjs",
+    "qualify:widget-release": "node scripts/qualify-widget-release.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
