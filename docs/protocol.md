@@ -343,3 +343,53 @@ The managed bootstrap at the pinned widget commit derives `/v1/submissions` from
 origin. The browser loader supplies no independent submission-endpoint override. Heartbeat target
 validation and its endpoint regression test preserve this boundary for both approved managed widget
 origins; configuring one origin for the widget and another for submissions must fail before login.
+
+## SDK default widget release qualification
+
+The approved immutable managed asset URL is
+`https://widget.bugdrop.dev/widget.managed.<full-lowercase-sha256>.js`.
+The Widget team supplies a receipt with `url`, `sha256`, `deployment`, `version` and
+`verifiedAt` (canonical UTC with milliseconds). Obtain the approved digest separately
+from the receipt. A staging URL, a mutable alias, or a receipt for any other digest
+cannot qualify the production pin.
+
+Run `npm run validate` for the offline receipt and script-readback checks. SDK CI runs the
+[packed Chromium suite](../test/widget-release/browser.test.mjs) using the Playwright and Chromium
+installation from the pinned Widget suite. For hosted qualification, build from the candidate
+source, install the SDK's locked Chromium with `npx playwright install chromium`, and run:
+
+```sh
+npm run --silent qualify:widget-release -- "$HOST_RECEIPT" "$APPROVED_PIN_SHA256" \
+  "$PREVIOUS_BROWSER_TARBALL" "$PREVIOUS_BROWSER_SHA256" "$APPROVED_ALIAS_SHA256"
+```
+
+The command installs the candidate tarball and independently verified previous browser tarball
+into separate consumers. Both classic and opt-in must open with `widgetUrl` omitted. The candidate
+must select the immutable pin, and the previous package must select the old alias. Each script
+readback requires a direct HTTP 200 at the exact requested URL and a matching digest over the
+decoded bytes. The runner blocks unrelated requests and never submits feedback. A
+`widget-release-qualification` JSON receipt records both browser tarball digests, the widget
+identities and their MIME/cache headers. For an explicit override check, add
+`--preflight-override`. This emits a `widget-override-preflight` receipt with
+`candidate.resolution` set to `override`.
+Witness the host's immutable caching, JavaScript MIME type, and submission-origin/CORS behavior in
+the Widget release evidence.
+
+Keep `DEFAULT_WIDGET_URL` in [the shared loader](../packages/browser/src/loader.ts) on
+`https://widget.bugdrop.dev/widget.v1.js` until the Czech-capable production artifact and its
+independent digest are approved. When those inputs are available and the old alias is healthy,
+update that constant to the exact immutable asset URL as part of the next SDK release candidate.
+Run the normal release command to verify the new tarball selects the immutable URL. Use the
+previous tarball that users received, verified against its distribution receipt. A locally rebuilt tarball or a package with the same version string alone
+cannot establish that baseline.
+
+The reported production reference asset on November 29, 2026 was `/widget.managed.v1.js`
+with SHA-256 `16a07c2e0c32110bfb2071b4610283ac97db2731785cd5458d934b8bd41d25b6`.
+The older SDK default `/widget.v1.js` returned HTTP 403. Successful readback of the old alias
+with separately approved bytes remains a release gate.
+
+Run `npm run test:widget-release` to exercise the packed Chromium runner with synthetic assets
+served by named localhost subdomains. Set `BUGDROP_PREVIOUS_BROWSER_TARBALL` and
+`BUGDROP_PREVIOUS_BROWSER_SHA256` to use an independently verified archive in that test. With
+both variables unset, the current locally packed SDK serves as the legacy fixture while it still
+defaults to the old alias.

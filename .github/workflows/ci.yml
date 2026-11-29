@@ -98,6 +98,11 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:widget:managed
 
+      - name: Verify the packed SDK release gate with local fixtures
+        env:
+          BUGDROP_WIDGET_RELEASE_PLAYWRIGHT_ROOT: ${{ github.workspace }}/.widget-parity
+        run: npm run test:widget-release:packed
+
       - name: Preserve coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

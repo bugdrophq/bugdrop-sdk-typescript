@@ -18,7 +18,8 @@
         "examples/beta-consumer/server.ts",
         "examples/anonymous-consumer/server.ts",
         "examples/anonymous-consumer/browser.ts",
-        "test/heartbeat/*.test.mjs"
+        "test/heartbeat/*.test.mjs",
+        "test/widget-release/*.test.mjs"
       ],
       "project": [
         "scripts/**/*.mjs",
@@ -30,7 +31,8 @@
         "examples/hosted-fixture/*.ts",
         "examples/beta-consumer/*.ts",
         "examples/anonymous-consumer/*.ts",
-        "test/heartbeat/**/*.mjs"
+        "test/heartbeat/**/*.mjs",
+        "test/widget-release/**/*.mjs"
       ]
     },
     "packages/browser": {

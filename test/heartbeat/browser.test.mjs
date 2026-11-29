@@ -54,8 +54,8 @@ async function exerciseSubmission({
     });
   const loadScript = (url) =>
     handler({
-      request: () => ({ url: () => url }),
-      fetch: async () => ({ status: () => 200, body: async () => script }),
+      request: () => ({ url: () => url, method: () => 'GET' }),
+      fetch: async () => ({ url: () => url, status: () => 200, body: async () => script }),
       fulfill: async () => {},
       abort: async () => assert.fail('valid fixture script was blocked'),
     });
@@ -202,7 +202,7 @@ test('script-fetch rejection is caught inside the event-driven route handler', a
   let aborted = false;
   const target = { fixtureOrigin: 'https://sdk-heartbeat.example' };
   const route = {
-    request: () => ({ url: () => `${target.fixtureOrigin}/fixture.js` }),
+    request: () => ({ url: () => `${target.fixtureOrigin}/fixture.js`, method: () => 'GET' }),
     fetch: async () => {
       throw new Error('Connection reset');
     },
