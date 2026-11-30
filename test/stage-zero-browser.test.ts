@@ -60,7 +60,9 @@ describe('Stage 0 browser authority boundary', () => {
     await expect(provider(binding.bound)).rejects.toThrow(/^Unable to authorize BugDrop$/);
     expect(tokenProvider).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll('script')).toHaveLength(1);
-    expect(script.src).toBe('https://widget.bugdrop.dev/widget.v1.js');
+    expect(script.src).toBe(
+      'https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js'
+    );
     expect(document.documentElement.outerHTML).not.toMatch(/secret-error-canary|forbidden-canary/);
   });
 });

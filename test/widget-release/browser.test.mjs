@@ -39,6 +39,54 @@ const wrong = Buffer.from(approved.toString().replace("['approved']", "['incorre
 const legacy = Buffer.from(`globalThis.widgetExecutions = ['stable-alias']; ${api}`);
 const approvedDigest = '058d75eae61514573702ee967f65dd93a1829d70a6eea58034fa997e5c836dd5';
 const pinPath = `/widget.managed.${approvedDigest}.js`;
+const candidateUrl =
+  'https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js';
+
+function readFromFixture(expectedUrl, fixture) {
+  return (route, asset) => {
+    assert.equal(route.request().url(), expectedUrl);
+    assert.deepEqual(asset, { url: expectedUrl, sha256: fixture.sha256 });
+    return readVerifiedScript(
+      {
+        request: () => ({ method: () => route.request().method(), url: () => fixture.url }),
+        fetch: (options) => route.fetch({ ...options, url: fixture.url }),
+      },
+      fixture
+    );
+  };
+}
+
+async function checkArchivedDefault(t, browser, origin, network) {
+  const archive = process.env.BUGDROP_PREVIOUS_BROWSER_TARBALL;
+  const digest = process.env.BUGDROP_PREVIOUS_BROWSER_SHA256;
+  assert.equal(Boolean(archive), Boolean(digest), 'Provide both previous archive and digest');
+  if (!archive) return;
+  await assert.rejects(
+    installPreviousBrowser(archive, '0'.repeat(64)),
+    /Previous browser tarball SHA-256 mismatch/
+  );
+  const previous = await installPreviousBrowser(archive, digest);
+  t.after(() => previous.close());
+  t.diagnostic(`Archived browser package version: ${previous.versions.browser}`);
+
+  const fixture = { url: `${origin}/widget.v1.js`, sha256: sha256(legacy) };
+  network.length = 0;
+  const results = await qualifyPackedBrowser(
+    browser,
+    previous,
+    { url: stableWidgetAlias, sha256: fixture.sha256 },
+    {
+      useOverride: false,
+      presentation: false,
+      readScript: readFromFixture(stableWidgetAlias, fixture),
+    }
+  );
+  assert.equal(results.length, 2);
+  assert.deepEqual(network, [
+    { method: 'GET', url: '/widget.v1.js' },
+    { method: 'GET', url: '/widget.v1.js' },
+  ]);
+}
 
 test('installed Chromium consumer qualifies pinned bytes and rejects substitutions', async (t) => {
   assert.equal(sha256(approved), approvedDigest);
@@ -84,7 +132,16 @@ test('installed Chromium consumer qualifies pinned bytes and rejects substitutio
   );
   assert.deepEqual(network, []);
 
-  let candidateDefault;
+  const candidate = { url: candidateUrl, sha256: approvedDigest };
+  const readScript = readFromFixture(candidateUrl, pin);
+  const options = { useOverride: false, presentation: true, readScript };
+  const candidateResults = await qualifyPackedBrowser(browser, current, candidate, options);
+  assert.equal(candidateResults.length, 2);
+  assert.deepEqual(network, [
+    { method: 'GET', url: pinPath },
+    { method: 'GET', url: pinPath },
+  ]);
+
   for (const entry of ['classic', 'optIn']) {
     for (const [responseMode, failure] of [
       ['wrong', /SHA-256 mismatch/],
@@ -93,10 +150,14 @@ test('installed Chromium consumer qualifies pinned bytes and rejects substitutio
     ]) {
       mode = responseMode;
       network.length = 0;
-      const observed = await observeWidget(browser, current, entry, pin, {
-        presentation: true,
-        useOverride: responseMode !== 'wrong-default',
-      });
+      const wrongDefault = responseMode === 'wrong-default';
+      const observed = await observeWidget(
+        browser,
+        current,
+        entry,
+        wrongDefault ? pin : candidate,
+        options
+      );
       assert.equal(observed.ready, false);
       assert.equal(observed.verified, 0);
       assert.equal(observed.providerCalls, 0);
@@ -105,64 +166,11 @@ test('installed Chromium consumer qualifies pinned bytes and rejects substitutio
       assert.deepEqual(observed.fixtureExecutions, []);
       assert.equal(observed.failures.length, 1);
       assert.match(observed.failures[0], failure);
-      if (responseMode === 'wrong-default') {
-        assert.notEqual(observed.url, pin.url);
-        candidateDefault ??= observed.url;
-        assert.equal(observed.url, candidateDefault);
-        assert.deepEqual(observed.requests, [{ method: 'GET', url: candidateDefault }]);
-        assert.deepEqual(network, []);
-      } else {
-        assert.deepEqual(observed.requests, [{ method: 'GET', url: pin.url }]);
-        assert.deepEqual(network, [{ method: 'GET', url: pinPath }]);
-      }
+      assert.equal(observed.url, candidateUrl);
+      assert.deepEqual(observed.requests, [{ method: 'GET', url: candidateUrl }]);
+      assert.deepEqual(network, wrongDefault ? [] : [{ method: 'GET', url: pinPath }]);
     }
   }
 
-  const previousArchive = process.env.BUGDROP_PREVIOUS_BROWSER_TARBALL;
-  const previousDigest = process.env.BUGDROP_PREVIOUS_BROWSER_SHA256;
-  assert.equal(
-    Boolean(previousArchive),
-    Boolean(previousDigest),
-    'Provide both previous archive and digest'
-  );
-  t.diagnostic(`Rejected candidate default: ${candidateDefault}`);
-  if (!previousArchive && candidateDefault !== stableWidgetAlias) return;
-  let previous = current;
-  if (previousArchive) {
-    await assert.rejects(
-      installPreviousBrowser(previousArchive, '0'.repeat(64)),
-      /Previous browser tarball SHA-256 mismatch/
-    );
-    previous = await installPreviousBrowser(previousArchive, previousDigest);
-    t.after(() => previous.close());
-    t.diagnostic(`Archived browser package version: ${previous.versions.browser}`);
-  }
-
-  // Keep the browser's old URL selection, but serve fixture bytes on a named localhost host.
-  const localAlias = { url: `${origin}/widget.v1.js`, sha256: sha256(legacy) };
-  network.length = 0;
-  const results = await qualifyPackedBrowser(
-    browser,
-    previous,
-    { url: stableWidgetAlias, sha256: localAlias.sha256 },
-    {
-      useOverride: false,
-      presentation: false,
-      readScript: (route, asset) => {
-        assert.equal(asset.url, stableWidgetAlias);
-        return readVerifiedScript(
-          {
-            request: () => ({ method: () => route.request().method(), url: () => localAlias.url }),
-            fetch: (options) => route.fetch({ ...options, url: localAlias.url }),
-          },
-          localAlias
-        );
-      },
-    }
-  );
-  assert.equal(results.length, 2);
-  assert.deepEqual(network, [
-    { method: 'GET', url: '/widget.v1.js' },
-    { method: 'GET', url: '/widget.v1.js' },
-  ]);
+  await checkArchivedDefault(t, browser, origin, network);
 });

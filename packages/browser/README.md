@@ -35,8 +35,8 @@ browser options. The hosted widget supplies a per-submission ID and the canonica
 exact request bytes to `tokenProvider`; the package validates and forwards that binding without
 adding user identity. Capabilities are requested on demand and are never persisted by this package.
 
-The default script is the versioned managed widget at
-`https://widget.bugdrop.dev/widget.v1.js`. `widgetUrl` is an explicit staging, loopback,
+The default script is the immutable managed widget at
+`https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js`. `widgetUrl` is an explicit staging, loopback,
 customer-proxy, or self-hosting override. It must use HTTPS, except on a loopback development host,
 and cannot contain credentials, a query string, or a fragment. The package never falls back to the
 current public widget.
