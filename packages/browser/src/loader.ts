@@ -14,7 +14,8 @@ import {
   type SubmissionBinding,
 } from '../../contracts/src/index.js';
 
-const DEFAULT_WIDGET_URL = 'https://widget.bugdrop.dev/widget.v1.js';
+const DEFAULT_WIDGET_URL =
+  'https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js';
 const DEFAULT_LOAD_TIMEOUT_MS = 10_000;
 const SDK_VERSION = packageMetadata.version;
 

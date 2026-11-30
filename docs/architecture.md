@@ -40,11 +40,12 @@ the SHA-256 digest of the received raw body bytes match the capability before pa
 ## Managed production endpoints
 
 The server package defaults to
-`https://api.bugdrop.dev/v1/submission-capabilities`. The browser package defaults to the versioned
-managed widget at `https://widget.bugdrop.dev/widget.v1.js`. Tests inject a `fetch` implementation
-and never depend on either deployed service. Explicit URL overrides permit staging, loopback
-development, customer-controlled proxies, and future supported self-hosting without changing the
-public operation. The SDK never retries against the current public Worker. Do not publish the
+`https://api.bugdrop.dev/v1/submission-capabilities`. The browser package uses a
+[checksum-pinned managed widget default](./protocol.md#sdk-default-widget-release-qualification).
+Tests inject a `fetch` implementation and never depend on either deployed service. Explicit URL
+overrides permit staging, loopback development, customer-controlled proxies, and future supported
+self-hosting without changing the public operation. The SDK never retries against the current public
+Worker. Do not publish the
 packages until both managed endpoints exist and the authoritative service repository passes the
 shared contract fixtures against them.
 

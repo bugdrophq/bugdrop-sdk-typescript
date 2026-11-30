@@ -36,7 +36,9 @@ describe('@bugdrop/browser', () => {
 
     const script = document.querySelector<HTMLScriptElement>('script');
     expect(script).not.toBeNull();
-    expect(script!.src).toBe('https://widget.bugdrop.dev/widget.v1.js');
+    expect(script!.src).toBe(
+      'https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js'
+    );
     expect(script!.dataset.applicationId).toBe('app_public_123');
     expect(script!.dataset.contractVersion).toBe('1');
     expect(script!.dataset.sdkVersion).toBe(browserPackage.version);

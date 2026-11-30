@@ -375,13 +375,12 @@ identities and their MIME/cache headers. For an explicit override check, add
 Witness the host's immutable caching, JavaScript MIME type, and submission-origin/CORS behavior in
 the Widget release evidence.
 
-Keep `DEFAULT_WIDGET_URL` in [the shared loader](../packages/browser/src/loader.ts) on
-`https://widget.bugdrop.dev/widget.v1.js` until the Czech-capable production artifact and its
-independent digest are approved. When those inputs are available and the old alias is healthy,
-update that constant to the exact immutable asset URL as part of the next SDK release candidate.
-Run the normal release command to verify the new tarball selects the immutable URL. Use the
-previous tarball that users received, verified against its distribution receipt. A locally rebuilt tarball or a package with the same version string alone
-cannot establish that baseline.
+The browser SDK candidate pins the checksum-addressed Czech-capable managed asset from
+[Widget PR #495](https://github.com/bugdrophq/bugdrop/pull/495) in
+[the shared loader](../packages/browser/src/loader.ts). Both browser entry points use that
+default and the Widget selects the locale from the host page. Qualify the pinned URL with the
+approved production receipt before distributing the candidate. Use the exact previous tarball
+and its distribution receipt for the legacy default check.
 
 The reported production reference asset on November 29, 2026 was `/widget.managed.v1.js`
 with SHA-256 `16a07c2e0c32110bfb2071b4610283ac97db2731785cd5458d934b8bd41d25b6`.
@@ -390,6 +389,6 @@ with separately approved bytes remains a release gate.
 
 Run `npm run test:widget-release` to exercise the packed Chromium runner with synthetic assets
 served by named localhost subdomains. Set `BUGDROP_PREVIOUS_BROWSER_TARBALL` and
-`BUGDROP_PREVIOUS_BROWSER_SHA256` to use an independently verified archive in that test. With
-both variables unset, the current locally packed SDK serves as the legacy fixture while it still
-defaults to the old alias.
+`BUGDROP_PREVIOUS_BROWSER_SHA256` to also test the installed historical SDK. The local
+candidate tests intercept the pinned URL and serve synthetic bytes. The hosted readback and
+release receipt come from the separate hosted qualification command.
