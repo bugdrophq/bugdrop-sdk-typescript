@@ -2,7 +2,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { connect } from 'node:net';
 import { once } from 'node:events';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createNodeCapabilityHandler } from '@bugdrophq/bugdrop-server/node';
+import { createNodeCapabilityHandler } from '@bugdrophq/bugdrop/server/node';
 import { body, options, path, upstream } from './helpers/adapter-fixture.js';
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {

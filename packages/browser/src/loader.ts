@@ -1,4 +1,4 @@
-import packageMetadata from '../package.json';
+import { version as SDK_VERSION } from '../package.json';
 import { validateServiceUrl } from './widget-url.js';
 import {
   acceptPresentationEvent,
@@ -17,7 +17,6 @@ import {
 const DEFAULT_WIDGET_URL =
   'https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js';
 const DEFAULT_LOAD_TIMEOUT_MS = 10_000;
-const SDK_VERSION = packageMetadata.version;
 
 export type BugDropTheme = 'light' | 'dark' | 'auto';
 export type BugDropPosition = 'bottom-right' | 'bottom-left';

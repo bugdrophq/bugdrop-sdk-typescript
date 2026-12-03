@@ -5,7 +5,7 @@ manifest and a reviewed remote provider handoff before execution. The merged loc
 supply remote submission/control operations or independently observed remote evidence. The gate and
 scenario driver alone do not establish staging proof; local/unit passes remain local evidence.
 
-`npm run test:staging` builds and installs actual SDK tarballs and requires a remote run.
+`npm run test:staging` builds and installs the SDK archive and requires a remote run.
 `npm run validate:dogfood` requires both normal validation and that staging run. Missing inputs exit 2
 with `staging_not_configured`; malformed inputs or any failed check exit nonzero. Only a completed
 scenario suite and safety attestation can emit `staging_passed` with the exact service revision.
@@ -62,7 +62,7 @@ Miniflare adapter as remote proof.
 The private `scripts/staging/remote-capability-provider.mjs` helper pins a provider's read-only
 `inspectTarget()` result to the approved target and run ID before scenario credentials are resolved.
 For each scenario it checks the provider endpoint and origin, rejects the public fixture API key,
-and constructs the installed `@bugdrophq/bugdrop-server` client with the scenario's server-only API key and
+and constructs the installed `@bugdrophq/bugdrop/server` client with the scenario's server-only API key and
 the approved V1 endpoint. The worker uses this helper for its seven SDK issuance scenarios.
 Its packed-consumer check injects fake HTTP and verifies the V1 request bytes and bearer derivation;
 it also proves that mismatched target or endpoint preflight sends no request and resolves no key.

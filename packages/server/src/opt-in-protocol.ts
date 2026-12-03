@@ -1,5 +1,5 @@
 import { randomUUID, verify } from 'node:crypto';
-import metadata from '../package.json';
+import metadata from '../../browser/package.json';
 import {
   parseSubmissionBinding,
   parseUsableSubmissionCapability,

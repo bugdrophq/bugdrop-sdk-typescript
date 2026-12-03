@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join, dirname } from 'node:path';
+import { packSdk } from './integration/pack-sdk.mjs';
 
 const repository = resolve(import.meta.dirname, '..');
 const run = (command, args, cwd = repository) =>
@@ -20,23 +21,8 @@ await mkdir(destination);
 await mkdir(join(destination, 'vendor'));
 await mkdir(join(destination, 'src'));
 run('npm', ['run', 'build']);
-const files = [];
-const dependencies = {};
-for (const name of ['browser', 'server']) {
-  const packed = JSON.parse(
-    run('npm', [
-      'pack',
-      `--workspace=./packages/${name}`,
-      '--json',
-      '--ignore-scripts',
-      '--pack-destination',
-      join(destination, 'vendor'),
-    ])
-  )[0];
-  const file = `vendor/${packed.filename}`;
-  files.push(file);
-  dependencies[packed.name] = `file:${file}`;
-}
+const packed = packSdk(repository, join(destination, 'vendor'));
+const archive = `vendor/${packed.filename}`;
 for (const name of ['handler', 'transport']) {
   await copyFile(
     join(repository, `examples/v1-backend/${name}.ts`),
@@ -63,7 +49,7 @@ await writeFile(
         build:
           'npm run check && esbuild src/browser.ts --bundle --format=esm --outfile=dist/browser.js',
       },
-      dependencies,
+      dependencies: { [packed.name]: `file:${archive}` },
       devDependencies: { typescript: '5.7.2', esbuild: '0.28.1', '@types/node': '22.20.2' },
     },
     null,
@@ -95,7 +81,7 @@ run(
 );
 const hashes = {};
 for (const file of [
-  ...files,
+  archive,
   'package.json',
   'package-lock.json',
   'tsconfig.json',
@@ -110,7 +96,7 @@ await writeFile(
   join(destination, 'provenance.json'),
   JSON.stringify(
     {
-      schemaVersion: 1,
+      schemaVersion: 2,
       sourceCommit,
       consumerMode: anonymous ? 'anonymous' : 'authenticated',
       node: process.version,

@@ -4,46 +4,15 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { createHash, createPrivateKey, sign } from 'node:crypto';
-import { build } from 'esbuild';
 
-// Runs for each implemented opt-in subpath, allowing isolated P1/P2 branches to
-// share root integration checks without depending on each other's unmerged code.
-export async function checkOptInExports(directory, repository, names) {
-  const require = createRequire(join(directory, 'package.json'));
-  for (const name of ['browser', 'server']) {
-    const root = join(directory, 'node_modules', names[name]);
-    const manifest = JSON.parse(await readFile(join(root, 'package.json')));
-    if (!manifest.exports['./opt-in']) continue;
-    const specifier = `${names[name]}/opt-in`;
-    const entry = join(directory, `${name}-opt-in.mjs`);
-    await writeFile(entry, `export { BugDropOptIn } from '${specifier}';\n`);
-    const esm = (await import(pathToFileURL(entry).href)).BugDropOptIn;
-    const cjs = require(specifier).BugDropOptIn;
-    assert.equal(typeof esm, name === 'server' ? 'function' : typeof cjs);
-    assert.equal(typeof cjs, typeof esm);
-    for (const extension of ['d.ts', 'd.cts']) {
-      assert.match(await readFile(join(root, `dist/opt-in.${extension}`), 'utf8'), /BugDropOptIn/);
-    }
-    const bundle = await build({
-      stdin: {
-        contents:
-          name === 'server'
-            ? `import '${specifier}';`
-            : `import * as SDK from '${specifier}'; window.SDK = SDK;`,
-        resolveDir: directory,
-      },
-      bundle: true,
-      platform: 'browser',
-      format: 'iife',
-      write: false,
-    });
-    const text = bundle.outputFiles[0].text;
-    assert.doesNotMatch(text, /node:crypto|bd_api_v[12]|bd_auth_v[12]|Authorization/);
-    if (name === 'server') {
-      assert.throws(() => new Function(text)(), /cannot be imported into browser code/);
-      await serverExchange(repository, esm, cjs);
-    } else assert.match(text, /BugDropOptIn/);
-  }
+export async function checkOptInExchange(repository, consumer) {
+  const require = createRequire(join(consumer.directory, 'package.json'));
+  const specifier = '@bugdrophq/bugdrop/server/opt-in';
+  const entry = join(consumer.directory, 'opt-in-consumer.mjs');
+  await writeFile(entry, `export { BugDropOptIn } from '${specifier}';\n`);
+  const esm = await import(pathToFileURL(entry).href);
+  const cjs = require(specifier);
+  await serverExchange(repository, esm.BugDropOptIn, cjs.BugDropOptIn);
 }
 
 async function serverExchange(repository, ...clients) {

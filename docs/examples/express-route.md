@@ -5,7 +5,7 @@ the route. Replace the marked middleware with the application's own reporter-acc
 policy. Anonymous reporting is an application decision, not a BugDrop SDK feature.
 
 ```ts
-import { BugDrop } from '@bugdrophq/bugdrop-server';
+import { BugDrop } from '@bugdrophq/bugdrop/server';
 import type { Request, Response } from 'express';
 
 const applicationOrigin = requireServerSetting('APPLICATION_ORIGIN');

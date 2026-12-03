@@ -10,7 +10,8 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "workspaces": [
-    "packages/*"
+    "packages/browser",
+    "packages/contracts"
   ],
   "overrides": {
     "esbuild": "0.28.2",
@@ -18,7 +19,7 @@
   },
   "scripts": {
     "audit": "npm audit --audit-level=moderate",
-    "build": "npm run build -w @bugdrop/contracts && npm run build -w @bugdrophq/bugdrop && npm run build -w @bugdrophq/bugdrop-server",
+    "build": "npm run build -w @bugdrop/contracts && npm run build -w @bugdrophq/bugdrop",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run knip && npm run audit && npm run check:workflows",
     "check:workflows": "node scripts/check-workflows.mjs",
     "clean": "npm run clean --workspaces --if-present",
@@ -26,7 +27,7 @@
     "format:check": "prettier --check .",
     "knip": "knip",
     "lint": "eslint .",
-    "pack:check": "npm pack --dry-run -w @bugdrophq/bugdrop && npm pack --dry-run -w @bugdrophq/bugdrop-server",
+    "pack:check": "npm pack --dry-run -w @bugdrophq/bugdrop",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:security": "npm run build && node scripts/verify-browser-boundary.mjs",

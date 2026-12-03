@@ -3,19 +3,21 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
-      '@bugdrophq/bugdrop': new URL('./packages/browser/src/index.ts', import.meta.url).pathname,
-      '@bugdrophq/bugdrop-server/opt-in': new URL(
+      '@bugdrophq/bugdrop/opt-in': new URL('./packages/browser/src/opt-in.ts', import.meta.url)
+        .pathname,
+      '@bugdrophq/bugdrop/server/opt-in': new URL(
         './packages/server/src/opt-in.ts',
         import.meta.url
       ).pathname,
-      '@bugdrophq/bugdrop-server/adapter': new URL(
+      '@bugdrophq/bugdrop/server/adapter': new URL(
         './packages/server/src/adapter.ts',
         import.meta.url
       ).pathname,
-      '@bugdrophq/bugdrop-server/node': new URL('./packages/server/src/node.ts', import.meta.url)
+      '@bugdrophq/bugdrop/server/node': new URL('./packages/server/src/node.ts', import.meta.url)
         .pathname,
-      '@bugdrophq/bugdrop-server': new URL('./packages/server/src/index.ts', import.meta.url)
+      '@bugdrophq/bugdrop/server': new URL('./packages/server/src/index.ts', import.meta.url)
         .pathname,
+      '@bugdrophq/bugdrop': new URL('./packages/browser/src/index.ts', import.meta.url).pathname,
     },
   },
   test: {

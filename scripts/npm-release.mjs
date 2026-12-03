@@ -9,8 +9,7 @@ import { sha256 } from './integration/verified-script.mjs';
 import { qualifyReleaseCandidate } from './widget-release/browser.mjs';
 import { requireSha256 } from './widget-release/receipt.mjs';
 
-const browserName = '@bugdrophq/bugdrop';
-const serverName = '@bugdrophq/bugdrop-server';
+const sdkName = '@bugdrophq/bugdrop';
 const registry = 'https://registry.npmjs.org';
 const [command, version, previousVersion] = process.argv.slice(2);
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -24,7 +23,11 @@ function compareVersions(left, right) {
 }
 
 async function registryRead(url) {
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20_000) });
+  const response = await fetch(url, {
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20_000),
+  });
   assert.equal(response.status, 200, `npm registry did not return HTTP 200 for ${url}`);
   return response;
 }
@@ -35,7 +38,7 @@ function widgetPin(digest) {
 }
 
 async function qualifyArchive(browser, archive, digest, packageVersion, widget) {
-  const consumer = await installBrowserArchive(archive, digest, browserName);
+  const consumer = await installBrowserArchive(archive, digest, sdkName);
   try {
     assert.equal(consumer.versions.browser, packageVersion);
     const result = await qualifyReleaseCandidate(browser, consumer, widget);
@@ -60,20 +63,15 @@ if (command === 'preflight') {
       : compareVersions(version, previousVersion) >= 0n,
     'Publishing requires a newer SDK version than the previous public release'
   );
-  for (const [workspace, name] of [
-    ['browser', browserName],
-    ['server', serverName],
-  ]) {
-    const manifest = JSON.parse(await readFile(`packages/${workspace}/package.json`, 'utf8'));
-    assert.equal(manifest.name, name);
-    assert.equal(manifest.version, version);
-    const packageInfo = await registryRead(`${registry}/${encodeURIComponent(name)}`);
-    const metadata = await packageInfo.json();
-    assert.equal(metadata.versions?.[previousVersion]?.version, previousVersion);
-    assert.ok(
-      [previousVersion, version].includes(metadata['dist-tags']?.latest),
-      `${name} latest changed since the approved previous release`
-    );
+  const manifest = JSON.parse(await readFile('packages/browser/package.json', 'utf8'));
+  assert.equal(manifest.name, sdkName);
+  assert.equal(manifest.version, version);
+  const packageInfo = await registryRead(`${registry}/${encodeURIComponent(sdkName)}`);
+  const metadata = await packageInfo.json();
+  assert.equal(metadata.versions?.[previousVersion]?.version, previousVersion);
+  assert.equal(metadata['dist-tags']?.latest, previousVersion, 'npm latest changed');
+  if (version !== previousVersion) {
+    assert.ok(!metadata.versions?.[version], `${sdkName}@${version} already exists`);
   }
 } else if (command === 'qualify') {
   const [bundle, widgetSha, previousWidgetSha] = process.argv.slice(5);
@@ -85,12 +83,12 @@ if (command === 'preflight') {
   assert.equal(provenance.sourceCommit, process.env.GITHUB_SHA);
   const digest = requireSha256(provenance.sha256[`vendor/${filename}`]);
   const previousMetadata = await registryRead(
-    `${registry}/${encodeURIComponent(browserName)}/${previousVersion}`
+    `${registry}/${encodeURIComponent(sdkName)}/${previousVersion}`
   );
   const previous = await previousMetadata.json();
-  assert.equal(previous.name, browserName);
+  assert.equal(previous.name, sdkName);
   assert.equal(previous.version, previousVersion);
-  const previousUrl = `${registry}/${browserName}/-/bugdrop-${previousVersion}.tgz`;
+  const previousUrl = `${registry}/${sdkName}/-/bugdrop-${previousVersion}.tgz`;
   assert.equal(previous.dist.tarball, previousUrl);
   const previousResponse = await registryRead(previousUrl);
   const previousBytes = Buffer.from(await previousResponse.arrayBuffer());

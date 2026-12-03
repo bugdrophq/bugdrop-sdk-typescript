@@ -7,79 +7,42 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
-import { checkBrowserTypes } from './browser-types.mjs';
-import { checkOptInExports } from './opt-in-exports.mjs';
+import { packSdk } from './pack-sdk.mjs';
 import { sha256 } from './verified-script.mjs';
 
-export async function installConsumer(repository) {
+export async function installConsumer(repository, archive) {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'bugdrop-consumer-')));
+  const close = () => rm(directory, { recursive: true, force: true });
   try {
-    const tarballs = [];
-    const versions = {};
-    const names = {};
-    for (const name of ['browser', 'server']) {
-      const manifest = JSON.parse(
-        await readFile(join(repository, `packages/${name}/package.json`))
-      );
-      versions[name] = manifest.version;
-      names[name] = manifest.name;
-      const output = execFileSync(
-        'npm',
-        [
-          'pack',
-          `--workspace=./packages/${name}`,
-          '--json',
-          '--ignore-scripts',
-          '--pack-destination',
-          directory,
-        ],
-        { cwd: repository, encoding: 'utf8' }
-      );
-      tarballs.push(join(directory, JSON.parse(output)[0].filename));
-    }
-    const require = await installTarballs(directory, tarballs);
-    for (const name of Object.values(names)) {
-      const installed = await realpath(require.resolve(name));
-      assert.ok(installed.startsWith(join(directory, 'node_modules', name, 'dist') + '/'));
-    }
-    // Bare public export resolution happens inside the isolated consumer, not the workspace.
+    archive ??= join(directory, packSdk(repository, directory).filename);
+    const require = await installTarball(directory, archive);
+    const browserPackage = '@bugdrophq/bugdrop';
+    const installedRoot = join(directory, 'node_modules', browserPackage);
+    const manifest = JSON.parse(await readFile(join(installedRoot, 'package.json')));
+    assert.equal(manifest.name, browserPackage);
+    const server = `${browserPackage}/server`;
+    const installed = await realpath(require.resolve(server));
+    assert.ok(installed.startsWith(join(installedRoot, 'dist/server') + '/'));
+
     const entry = join(directory, 'consumer.mjs');
-    await writeFile(entry, "export { BugDrop } from '@bugdrophq/bugdrop-server';\n");
+    await writeFile(entry, `export { BugDrop } from '${server}';\n`);
     const { BugDrop } = await import(pathToFileURL(entry).href);
-    const CommonJsBugDrop = require('@bugdrophq/bugdrop-server').BugDrop;
-    const guard = await build({
-      stdin: { contents: "import '@bugdrophq/bugdrop-server';", resolveDir: directory },
-      bundle: true,
-      platform: 'browser',
-      format: 'iife',
-      write: false,
-    });
-    assert.throws(
-      () => new Function(guard.outputFiles[0].text)(),
-      /cannot be imported into browser code/
-    );
-    assert.doesNotMatch(
-      guard.outputFiles[0].text,
-      /node:crypto|bd_api_v1|bd_auth_v1|Authorization/
-    );
-    await checkBrowserTypes(directory, repository);
-    await checkOptInExports(directory, repository, names);
     return {
       directory,
-      versions,
-      browserPackage: names.browser,
-      browserArchive: tarballs[0],
+      versions: { browser: manifest.version, server: manifest.version },
+      browserPackage,
+      browserArchive: archive,
       BugDrop,
-      CommonJsBugDrop,
-      close: () => rm(directory, { recursive: true, force: true }),
+      CommonJsBugDrop: require(server).BugDrop,
+      close,
     };
   } catch (error) {
-    await rm(directory, { recursive: true, force: true });
+    await close();
     throw error;
   }
 }
 
-async function installTarballs(directory, tarballs) {
+async function installTarball(directory, archive) {
   await writeFile(
     join(directory, 'package.json'),
     JSON.stringify({ private: true, type: 'module' })
@@ -93,7 +56,7 @@ async function installTarballs(directory, tarballs) {
       '--no-audit',
       '--no-fund',
       '--package-lock=false',
-      ...tarballs,
+      archive,
     ],
     { cwd: directory, stdio: 'pipe' }
   );
@@ -112,7 +75,7 @@ export async function installBrowserArchive(
   try {
     const verifiedArchive = join(directory, 'browser.tgz');
     await writeFile(verifiedArchive, bytes);
-    const require = await installTarballs(directory, [verifiedArchive]);
+    const require = await installTarball(directory, verifiedArchive);
     const installed = await realpath(require.resolve(browserPackage));
     const installedPackage = join(directory, 'node_modules', browserPackage);
     assert.ok(installed.startsWith(join(installedPackage, 'dist') + '/'));

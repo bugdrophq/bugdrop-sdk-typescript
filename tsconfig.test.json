@@ -4,12 +4,12 @@
     "lib": ["ES2022", "DOM"],
     "types": ["node", "vitest/globals"],
     "paths": {
-      "@bugdrophq/bugdrop-server": ["./packages/server/src/index.ts"],
+      "@bugdrophq/bugdrop/server": ["./packages/server/src/index.ts"],
       "@bugdrophq/bugdrop": ["./packages/browser/src/index.ts"],
-      "@bugdrophq/bugdrop-server/opt-in": ["./packages/server/src/opt-in.ts"],
+      "@bugdrophq/bugdrop/server/opt-in": ["./packages/server/src/opt-in.ts"],
       "@bugdrophq/bugdrop/opt-in": ["./packages/browser/src/opt-in.ts"],
-      "@bugdrophq/bugdrop-server/adapter": ["./packages/server/src/adapter.ts"],
-      "@bugdrophq/bugdrop-server/node": ["./packages/server/src/node.ts"]
+      "@bugdrophq/bugdrop/server/adapter": ["./packages/server/src/adapter.ts"],
+      "@bugdrophq/bugdrop/server/node": ["./packages/server/src/node.ts"]
     }
   },
   "include": [

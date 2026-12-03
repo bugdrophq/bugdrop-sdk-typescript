@@ -1,4 +1,4 @@
-import { BugDrop, type BugDropServerOptions } from '@bugdrophq/bugdrop-server';
+import { BugDrop, type BugDropServerOptions } from '@bugdrophq/bugdrop/server';
 
 const PATH = '/api/bugdrop-capability/v1';
 const LIMIT = 1024;

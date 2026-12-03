@@ -104,6 +104,22 @@ jobs:
           BUGDROP_WIDGET_RELEASE_PLAYWRIGHT_ROOT: ${{ github.workspace }}/.widget-parity
         run: npm run test:widget-release:packed
 
+      - name: Install the SDK archive for the Node floor check
+        shell: bash
+        run: |
+          consumer="$RUNNER_TEMP/bugdrop-node-floor"
+          mkdir "$consumer"
+          archive="$(npm pack --workspace=@bugdrophq/bugdrop --ignore-scripts --pack-destination "$consumer" --silent)"
+          npm install --prefix "$consumer" --offline --ignore-scripts --no-audit --no-fund "$consumer/$archive"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20.0.0
+          package-manager-cache: false
+
+      - name: Exercise all six SDK entries on Node 20.0.0
+        run: node scripts/verify-packed-runtime.mjs "$RUNNER_TEMP/bugdrop-node-floor"
+
       - name: Preserve coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,3 +1,6 @@
+import { checkBrowserTypes } from './integration/browser-types.mjs';
+import { checkOptInExchange } from './integration/opt-in-exports.mjs';
+import { checkRuntimeExports } from './integration/runtime-exports.mjs';
 import { checkAdapterExports } from './integration/adapter-exports.mjs';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,9 +12,14 @@ import { checkV1Reference } from './integration/v1-reference-checks.mjs';
 import { checkRemoteCapabilityProvider } from './integration/remote-capability-checks.mjs';
 
 const repository = resolve(import.meta.dirname, '..');
-const consumer = await installConsumer(repository);
+const archiveIndex = process.argv.indexOf('--archive');
+const archive = archiveIndex === -1 ? undefined : resolve(process.argv[archiveIndex + 1]);
+const consumer = await installConsumer(repository, archive);
 try {
+  checkRuntimeExports(consumer.directory);
+  await checkBrowserTypes(consumer.directory, repository);
   await checkAdapterExports(consumer);
+  await checkOptInExchange(repository, consumer);
   const fixtures = await readFixtures(repository);
   checkEvidenceAssertions(fixtures, consumer.versions.server);
   await checkTransport(consumer, fixtures);

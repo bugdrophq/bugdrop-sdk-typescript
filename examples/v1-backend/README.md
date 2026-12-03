@@ -1,6 +1,6 @@
 # V1 customer same-origin integration
 
-This framework-neutral example connects `@bugdrophq/bugdrop` to `@bugdrophq/bugdrop-server` through the
+This framework-neutral example connects `@bugdrophq/bugdrop` to `@bugdrophq/bugdrop/server` through the
 customer's backend. It is a local customer transport example, not a hosted service or widget
 qualification. Mount `createV1Handler` at exactly `POST /api/bugdrop-capability/v1` on the
 configured HTTPS application origin (HTTP only for canonical loopback origins, including

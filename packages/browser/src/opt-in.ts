@@ -1,4 +1,4 @@
-import packageMetadata from '../package.json';
+import { version as SDK_VERSION } from '../package.json';
 import { initialize, type BugDropBrowserOptions, type BugDropController } from './loader.js';
 import type { SubmissionBinding, SubmissionCapability } from '../../contracts/src/index.js';
 
@@ -14,7 +14,6 @@ export interface BugDropOptInOptions extends Omit<BugDropBrowserOptions, 'tokenP
   tokenProviderWithMetadata: SubmissionTokenProviderWithMetadata;
 }
 
-const SDK_VERSION = packageMetadata.version;
 const attempted = new Set<string>();
 const allowedKeys = [
   'applicationId',

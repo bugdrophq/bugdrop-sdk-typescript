@@ -1,8 +1,8 @@
 # Private hosted V1 consumer
 
 This bundle uses the ordinary V1 exports for approved preview integrations. Use the full
-source commit and `provenance.json` SHA-256 values to identify the exact files. Read the two
-versioned tarball filenames from that manifest.
+source commit and `provenance.json` SHA-256 values to identify the exact files. Read the
+versioned tarball filename from that manifest.
 
 ## Produce and install
 
@@ -15,7 +15,7 @@ npx --yes npm@11.19.1 run beta:bundle
 npx --yes npm@11.19.1 run beta:check -- "dist/beta-$(git rev-parse HEAD)"
 ```
 
-The command builds and packs both packages into `dist/beta-<full-commit>/vendor`, copies the
+The command builds and packs the SDK into `dist/beta-<full-commit>/vendor`, copies the
 existing V1 helpers and two TypeScript entrypoints, and creates a private consumer manifest,
 lockfile and provenance manifest. It refuses dirty source and an existing destination. It does
 not publish, deploy, enable a fixture, or issue credentials. An optional absolute output directory
@@ -32,7 +32,7 @@ npx --yes npm@11.19.1 run build
 ```
 
 Keep `vendor`, `package.json` and `package-lock.json` in the customer's private build inputs. The
-relative `file:vendor/...` dependencies survive moving the bundle and lock npm installation to the
+relative `file:vendor/...` dependency survives moving the bundle and pins npm installation to the
 packed bytes. No workspace link or separately published contracts dependency is required.
 The browser build contains only the loader and same-origin transport. The server entrypoint is
 TypeScript for integration with the customer's existing server build, not a standalone HTTP daemon.

@@ -12,7 +12,7 @@ pattern = "sdk-fixture-staging.bugdrop.dev"
 custom_domain = true
 
 [alias]
-"@bugdrophq/bugdrop-server" = "../../packages/server/dist/index.js"
+"@bugdrophq/bugdrop/server" = "../../packages/browser/dist/server/index.js"
 
 [assets]
 directory = "./public"

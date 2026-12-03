@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BugDropOptIn, BugDropOptInError } from '../packages/server/src/opt-in.js';
-import serverPackage from '../packages/server/package.json';
+import serverPackage from '../packages/browser/package.json';
 import {
   binding,
   browserMetadata,
