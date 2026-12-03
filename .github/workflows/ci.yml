@@ -85,7 +85,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: bugdrophq/bugdrop
-          ref: 9586a893b293a9ef88f8945b970eda7a979dff94
+          ref: dfad63ae5a12449d12ae6c4d2373f60c6f754146
           path: .widget-parity
           persist-credentials: false
 
