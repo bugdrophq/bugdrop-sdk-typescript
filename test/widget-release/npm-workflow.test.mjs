@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { createAnonymousNpm } from '../../scripts/widget-release/anonymous-npm.mjs';
 import { provenanceType, verifyProvenance } from '../../scripts/widget-release/npm-provenance.mjs';
 
 const root = new URL('../../', import.meta.url);
@@ -52,6 +55,26 @@ test('public workflow rejects duplicate and invalid versions before reading npm'
     );
     assert.equal(run.status, 1);
     assert.match(run.stderr, reason);
+  }
+});
+
+test('the anonymous release launcher starts the pinned npm with distinct empty configs', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'bugdrop-npm-launcher-'));
+  try {
+    const registry = 'https://registry.npmjs.org';
+    await writeFile(join(directory, 'package.json'), '{"private":true}\n');
+    const npm = await createAnonymousNpm(directory, registry);
+    assert.equal(npm(['--version']).trim(), '11.19.1');
+    const config = JSON.parse(npm(['config', 'list', '--json']));
+    assert.equal(config.registry, new URL(registry).href);
+    assert.deepEqual(config.omit, ['dev']);
+    assert.notEqual(config.userconfig, config.globalconfig);
+    assert.equal(config.userconfig, join(directory, 'user.npmrc'));
+    assert.equal(config.globalconfig, join(directory, 'global.npmrc'));
+    assert.equal(await readFile(config.userconfig, 'utf8'), '');
+    assert.equal(await readFile(config.globalconfig, 'utf8'), '');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });
 

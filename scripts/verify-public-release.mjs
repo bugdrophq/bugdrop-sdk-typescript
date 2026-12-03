@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { checkRuntimeExports } from './integration/runtime-exports.mjs';
+import { createAnonymousNpm } from './widget-release/anonymous-npm.mjs';
 import { provenanceType, verifyProvenance } from './widget-release/npm-provenance.mjs';
 
 const [version, previousVersion, expectedSha] = process.argv.slice(2);
@@ -96,21 +96,10 @@ async function waitForRegistry() {
 
 const { integrity, digest } = await waitForRegistry();
 const directory = await mkdtemp(join(tmpdir(), 'bugdrop-public-install-'));
-const npm = (args) =>
-  execFileSync('npx', ['--yes', 'npm@11.19.1', ...args, `--registry=${registry}`], {
-    cwd: directory,
-    env: {
-      PATH: process.env.PATH,
-      NODE_ENV: 'production',
-      npm_config_userconfig: '/dev/null',
-      npm_config_globalconfig: '/dev/null',
-    },
-    encoding: 'utf8',
-    timeout: 90_000,
-  });
 
 try {
   await writeFile(join(directory, 'package.json'), '{"private":true,"type":"module"}\n');
+  const npm = await createAnonymousNpm(directory, registry);
   npm([
     'install',
     '--save-exact',
