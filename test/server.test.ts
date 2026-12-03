@@ -15,7 +15,7 @@ const binding = {
   payloadDigest: bindingFixture.bound.payloadDigest,
 };
 
-describe('@bugdrop/server', () => {
+describe('@bugdrophq/bugdrop-server', () => {
   it('calls the Fetch API without binding the SDK instance as its receiver', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(function (this: unknown) {
       expect(this).toBeUndefined();
@@ -158,7 +158,7 @@ describe('@bugdrop/server', () => {
   });
 });
 
-describe('@bugdrop/server input validation', () => {
+describe('@bugdrophq/bugdrop-server input validation', () => {
   it.each([undefined, '', 'short', ` ${fixture.apiKey}`])(
     'rejects invalid API key %s',
     (apiKey) => {

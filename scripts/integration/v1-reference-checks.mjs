@@ -14,7 +14,7 @@ export async function checkV1Reference(repository, consumer, fixtures) {
       bundle: true,
       platform: name === 'handler' ? 'node' : 'browser',
       format: 'esm',
-      external: name === 'handler' ? ['@bugdrop/server'] : [],
+      external: name === 'handler' ? ['@bugdrophq/bugdrop-server'] : [],
     });
     compiled.push(outfile);
   }

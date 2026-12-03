@@ -1,11 +1,11 @@
 # Packed SDK integration
 
 `npm run test:integration` builds both packages, packs real npm tarballs, installs them offline
-into an isolated temporary consumer, and loads `@bugdrop/server` through both ESM and CommonJS
-public exports. The browser consumer is bundled from `@bugdrop/browser` with the browser target
+into an isolated temporary consumer, and loads `@bugdrophq/bugdrop-server` through both ESM and CommonJS
+public exports. The browser consumer is bundled from `@bugdrophq/bugdrop` with the browser target
 and executed in a DOM environment. Package resolution must stay within the installed consumer's
-`node_modules` and built artifacts. Temporary files and listeners are cleaned up on failure. The intentional isolated-consumer
-`@bugdrop/server` lookup is recorded in `knip.json`; it is not a root runtime dependency.
+`node_modules` and built artifacts. Temporary files and listeners are cleaned up on failure.
+`knip.json` exempts the old `@bugdrop/server` name used by the frozen staging fixture.
 
 These checks run in `npm run validate` and the required CI test job. The SDK-only HTTP fixture
 exercises the V1 exchange, origin rejection, metadata, response validation, redacted failures,

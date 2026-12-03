@@ -9,9 +9,9 @@ into the customer's browser application. Mount the handler at exactly
 
 ```ts
 import { createOptInHandler } from './handler.js';
-import type { BugDropOptInOptions } from '@bugdrop/server/opt-in';
+import type { BugDropOptInOptions } from '@bugdrophq/bugdrop-server/opt-in';
 
-// Load the complete trusted configuration described in @bugdrop/server's README:
+// Load the complete trusted configuration described in @bugdrophq/bugdrop-server's README:
 // V2 credential, application/scope, canonical origin/issuer endpoint, catalog and confirmation keys.
 declare const serverConfig: BugDropOptInOptions;
 
@@ -68,7 +68,7 @@ preserve these response headers and must not cache the route.
 ## Browser setup
 
 ```ts
-import { BugDropOptIn } from '@bugdrop/browser/opt-in';
+import { BugDropOptIn } from '@bugdrophq/bugdrop/opt-in';
 import { tokenProviderWithMetadata } from './transport.js';
 
 BugDropOptIn.init({

@@ -15,7 +15,7 @@ const binding = {
   payloadDigest: bindingFixture.bound.payloadDigest,
 };
 
-describe('@bugdrop/browser', () => {
+describe('@bugdrophq/bugdrop', () => {
   beforeEach(() => {
     vi.resetModules();
     document.head.innerHTML = '';
@@ -126,7 +126,7 @@ describe('@bugdrop/browser', () => {
   });
 });
 
-describe('@bugdrop/browser failure handling', () => {
+describe('@bugdrophq/bugdrop failure handling', () => {
   beforeEach(() => {
     vi.resetModules();
     document.head.innerHTML = '';

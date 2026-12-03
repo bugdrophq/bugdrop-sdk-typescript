@@ -16,16 +16,18 @@ export async function installConsumer(repository) {
   try {
     const tarballs = [];
     const versions = {};
+    const names = {};
     for (const name of ['browser', 'server']) {
       const manifest = JSON.parse(
         await readFile(join(repository, `packages/${name}/package.json`))
       );
       versions[name] = manifest.version;
+      names[name] = manifest.name;
       const output = execFileSync(
         'npm',
         [
           'pack',
-          `--workspace=@bugdrop/${name}`,
+          `--workspace=./packages/${name}`,
           '--json',
           '--ignore-scripts',
           '--pack-destination',
@@ -36,18 +38,17 @@ export async function installConsumer(repository) {
       tarballs.push(join(directory, JSON.parse(output)[0].filename));
     }
     const require = await installTarballs(directory, tarballs);
-    for (const name of ['browser', 'server']) {
-      const installed = await realpath(require.resolve(`@bugdrop/${name}`));
-      assert.ok(installed.startsWith(join(directory, 'node_modules') + '/'));
-      assert.ok(installed.includes('/dist/'));
+    for (const name of Object.values(names)) {
+      const installed = await realpath(require.resolve(name));
+      assert.ok(installed.startsWith(join(directory, 'node_modules', name, 'dist') + '/'));
     }
     // Bare public export resolution happens inside the isolated consumer, not the workspace.
     const entry = join(directory, 'consumer.mjs');
-    await writeFile(entry, "export { BugDrop } from '@bugdrop/server';\n");
+    await writeFile(entry, "export { BugDrop } from '@bugdrophq/bugdrop-server';\n");
     const { BugDrop } = await import(pathToFileURL(entry).href);
-    const CommonJsBugDrop = require('@bugdrop/server').BugDrop;
+    const CommonJsBugDrop = require('@bugdrophq/bugdrop-server').BugDrop;
     const guard = await build({
-      stdin: { contents: "import '@bugdrop/server';", resolveDir: directory },
+      stdin: { contents: "import '@bugdrophq/bugdrop-server';", resolveDir: directory },
       bundle: true,
       platform: 'browser',
       format: 'iife',
@@ -62,10 +63,11 @@ export async function installConsumer(repository) {
       /node:crypto|bd_api_v1|bd_auth_v1|Authorization/
     );
     await checkBrowserTypes(directory, repository);
-    await checkOptInExports(directory, repository);
+    await checkOptInExports(directory, repository, names);
     return {
       directory,
       versions,
+      browserPackage: names.browser,
       browserArchive: tarballs[0],
       BugDrop,
       CommonJsBugDrop,
@@ -107,12 +109,13 @@ export async function installPreviousBrowser(archive, expectedSha256) {
     const verifiedArchive = join(directory, 'previous-browser.tgz');
     await writeFile(verifiedArchive, bytes);
     const require = await installTarballs(directory, [verifiedArchive]);
-    const installed = await realpath(require.resolve('@bugdrop/browser'));
+    const browserPackage = '@bugdrop/browser';
+    const installed = await realpath(require.resolve(browserPackage));
     const installedPackage = join(directory, 'node_modules', '@bugdrop', 'browser');
     assert.ok(installed.startsWith(join(installedPackage, 'dist') + '/'));
     const { name, version } = JSON.parse(await readFile(join(installedPackage, 'package.json')));
-    assert.equal(name, '@bugdrop/browser');
-    return { directory, versions: { browser: version }, close };
+    assert.equal(name, browserPackage);
+    return { directory, browserPackage, versions: { browser: version }, close };
   } catch (error) {
     await close();
     throw error;
@@ -122,7 +125,7 @@ export async function installPreviousBrowser(archive, expectedSha256) {
 export async function loadBrowser(consumer, tokenProvider, binding, origin, widgetContract) {
   const bundled = await build({
     stdin: {
-      contents: "import { BugDrop } from '@bugdrop/browser'; window.SDK = BugDrop;",
+      contents: "import { BugDrop } from '@bugdrophq/bugdrop'; window.SDK = BugDrop;",
       resolveDir: consumer.directory,
     },
     bundle: true,

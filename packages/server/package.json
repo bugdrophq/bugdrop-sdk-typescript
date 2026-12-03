@@ -1,7 +1,12 @@
 {
-  "name": "@bugdrop/server",
+  "name": "@bugdrophq/bugdrop-server",
   "version": "0.2.1",
   "description": "Server-only capability exchange client for BugDrop",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bugdrophq/bugdrop-sdk-typescript.git",
+    "directory": "packages/server"
+  },
   "license": "MIT",
   "type": "module",
   "sideEffects": true,

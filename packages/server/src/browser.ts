@@ -1,3 +1,3 @@
-throw new Error('@bugdrop/server cannot be imported into browser code');
+throw new Error('@bugdrophq/bugdrop-server cannot be imported into browser code');
 
 export {};

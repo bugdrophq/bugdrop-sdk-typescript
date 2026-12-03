@@ -5,12 +5,13 @@ import { readVerifiedScript } from '../integration/verified-script.mjs';
 const consumerUrl = 'http://sdk-qualification.localhost/';
 const bundleUrl = `${consumerUrl}consumer.js`;
 const entries = {
-  classic: ['@bugdrop/browser', 'BugDrop', 'tokenProvider'],
-  optIn: ['@bugdrop/browser/opt-in', 'BugDropOptIn', 'tokenProviderWithMetadata'],
+  classic: ['', 'BugDrop', 'tokenProvider'],
+  optIn: ['/opt-in', 'BugDropOptIn', 'tokenProviderWithMetadata'],
 };
 
 async function bundleBrowser(consumer, entry) {
-  const [packageName, exportName, provider] = entries[entry];
+  const [subpath, exportName, provider] = entries[entry];
+  const packageName = consumer.browserPackage + subpath;
   const bundle = await build({
     stdin: {
       contents: `

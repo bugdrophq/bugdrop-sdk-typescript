@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createCapabilityHandler } from '@bugdrop/server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
 import { denied, options, request } from './helpers/adapter-fixture.js';
 
 beforeEach(() => {

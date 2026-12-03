@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createCapabilityHandler } from '@bugdrop/server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
 import { binding, denied, options, origin, request, upstream } from './helpers/adapter-fixture.js';
 
 describe('managed capability Web adapter', () => {

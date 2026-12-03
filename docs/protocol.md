@@ -41,7 +41,7 @@ Headers:
 - `Content-Type: application/json`
 - `Accept: application/vnd.bugdrop.submission-capability.v1+json`
 - `X-BugDrop-Contract-Version: 1`
-- `X-BugDrop-SDK-Version: <installed @bugdrop/server package version>`
+- `X-BugDrop-SDK-Version: <installed @bugdrophq/bugdrop-server package version>`
 
 Body:
 
@@ -235,7 +235,7 @@ The [V2 wire contract](contracts/opt-in-v2.md), [state and ownership contract](c
 assumptions against the cited runtime `8db5d879dd4ecde0109a9233e4c8cdfdde1412ab` and web
 `0c5ce62f85a88c61fa9605d54f7689f435194c04` baselines. Synthetic `opt-in*.v2.json`
 fixtures and `test/opt-in-*contract.test.ts` protect canonical vectors, bindings and field order.
-The SDK now also implements separate `@bugdrop/server/opt-in` and `@bugdrop/browser/opt-in`
+The SDK now also implements separate `@bugdrophq/bugdrop-server/opt-in` and `@bugdrophq/bugdrop/opt-in`
 entrypoints plus a same-origin reference backend and browser transport. Their local tests cover
 V2 credential derivation, request binding, pinned confirmation verification, browser package
 isolation, bounded transport and coexistence with the classic loader. These tests do not qualify

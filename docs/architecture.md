@@ -12,7 +12,7 @@ the contract external implementers must consume before V1 can be considered end-
 
 ## Package boundary
 
-`@bugdrop/browser` and `@bugdrop/server` share only the versioned capability response contract.
+`@bugdrophq/bugdrop` and `@bugdrophq/bugdrop-server` share only the versioned capability response contract.
 The private `@bugdrop/contracts` workspace is bundled into each public package, so published
 artifacts have no private runtime dependency.
 
@@ -34,7 +34,7 @@ suspension, and user-specific rate limiting.
 
 The hosted widget owns the final submission serialization. It passes `{ submissionId,
 payloadDigest }` through the installed provider to customer code, which requests a capability from
-its backend using `@bugdrop/server`. The managed ingress Worker later verifies that the same ID and
+its backend using `@bugdrophq/bugdrop-server`. The managed ingress Worker later verifies that the same ID and
 the SHA-256 digest of the received raw body bytes match the capability before parsing or delivery.
 
 ## Managed production endpoints
@@ -71,7 +71,7 @@ including one that has not finished loading. The SDK does not remove the old ins
 Test the managed flow before completing the manual change; a managed failure never retries through
 the current public system. The production-readiness gates above still apply.
 
-Direct authenticated installation keeps the same capability boundary as `@bugdrop/browser`. The
+Direct authenticated installation keeps the same capability boundary as `@bugdrophq/bugdrop`. The
 customer's authenticated token endpoint returns the complete versioned capability response:
 
 ```json

@@ -3,7 +3,7 @@ import {
   type BugDropOptInOptions,
   type BrowserMetadata,
   type SubmissionBinding,
-} from '@bugdrop/server/opt-in';
+} from '@bugdrophq/bugdrop-server/opt-in';
 
 // The customer hook must enforce access, CSRF and rate limits and return exactly true.
 // It may inspect local cookies/headers, but must not consume or log the body.

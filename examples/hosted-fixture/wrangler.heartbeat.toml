@@ -9,7 +9,7 @@ workers_dev = false
 FIXTURE_ENABLED = "false"
 HEARTBEAT_BUILD = ""
 [alias]
-"@bugdrop/server" = "../../packages/server/dist/index.js"
+"@bugdrophq/bugdrop-server" = "../../packages/server/dist/index.js"
 [assets]
 directory = "./public"
 binding = "ASSETS"

@@ -9,7 +9,7 @@ import { request, type BrowserMetadata } from './opt-in-protocol.js';
 
 function serverOnly() {
   if ('window' in globalThis && 'document' in globalThis)
-    throw new Error('@bugdrop/server cannot be imported into browser code');
+    throw new Error('@bugdrophq/bugdrop-server cannot be imported into browser code');
 }
 serverOnly();
 

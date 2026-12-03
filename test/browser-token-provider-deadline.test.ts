@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createAnonymousTokenProvider } from '@bugdrop/browser';
+import { createAnonymousTokenProvider } from '@bugdrophq/bugdrop';
 import { binding, origin } from './helpers/adapter-fixture.js';
 beforeEach(() => {
   vi.useFakeTimers();

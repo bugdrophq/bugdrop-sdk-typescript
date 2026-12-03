@@ -24,13 +24,14 @@ const required = [
 ];
 assert.equal(files.length, required.length + 2, 'Incomplete artifact manifest');
 for (const file of required) assert.ok(files.includes(file), `Missing artifact: ${file}`);
-for (const name of ['browser', 'server']) {
-  assert.equal(
-    files.filter((file) => file.startsWith(`vendor/bugdrop-${name}-`) && file.endsWith('.tgz'))
-      .length,
-    1
-  );
-}
+const archiveNames = files.filter((file) => file.startsWith('vendor/'));
+assert.ok(
+  [
+    [/^vendor\/bugdrophq-bugdrop-\d[^/]*\.tgz$/, /^vendor\/bugdrophq-bugdrop-server-\d[^/]*\.tgz$/],
+    [/^vendor\/bugdrop-browser-\d[^/]*\.tgz$/, /^vendor\/bugdrop-server-\d[^/]*\.tgz$/],
+  ].some((pair) => pair.every((pattern) => archiveNames.some((file) => pattern.test(file)))),
+  'Expected one matching browser and server archive pair'
+);
 for (const [file, expected] of Object.entries(manifest.sha256)) {
   assert.match(
     file,

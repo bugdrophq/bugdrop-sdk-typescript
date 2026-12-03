@@ -1,11 +1,11 @@
 # Managed capability adapters
 
-The additive `@bugdrop/server/adapter` and `@bugdrop/server/node` entries support Node20+.
+The additive `@bugdrophq/bugdrop-server/adapter` and `@bugdrophq/bugdrop-server/node` entries support Node20+.
 The SDK still uses Node crypto. The Web Request/Response interface can support future hosting
 adapters; edge runtimes have not been qualified. Existing clients, defaults, and examples are unchanged.
 
 ```ts
-import { createCapabilityHandler } from '@bugdrop/server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
 
 export const POST = createCapabilityHandler({
   enabled: process.env.BUGDROP_ENABLED === '1',
@@ -25,7 +25,7 @@ Native Node servers use the same options:
 
 ```ts
 import { createServer } from 'node:http';
-import { createNodeCapabilityHandler } from '@bugdrop/server/node';
+import { createNodeCapabilityHandler } from '@bugdrophq/bugdrop-server/node';
 
 createServer(
   createNodeCapabilityHandler({
@@ -44,7 +44,7 @@ disconnect cancels the Web request; no response is written after disconnect.
 For a Vercel Node API function, the route file can export the wrapper directly:
 
 ```ts
-import { createNodeCapabilityHandler } from '@bugdrop/server/node';
+import { createNodeCapabilityHandler } from '@bugdrophq/bugdrop-server/node';
 
 export const config = { api: { bodyParser: false } };
 export default createNodeCapabilityHandler({
@@ -76,7 +76,10 @@ rate limits, and atomic submission-ID/digest reuse there. The binding is frozen 
 honor `request.signal`. Cancellation cannot undo external side effects performed by a policy.
 
 ```ts
-import { createAnonymousTokenProvider, createCustomerPolicyTokenProvider } from '@bugdrop/browser';
+import {
+  createAnonymousTokenProvider,
+  createCustomerPolicyTokenProvider,
+} from '@bugdrophq/bugdrop';
 
 const anonymous = createAnonymousTokenProvider();
 const authenticated = createCustomerPolicyTokenProvider(() => readCustomerCsrfToken());

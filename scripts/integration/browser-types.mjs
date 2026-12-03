@@ -5,8 +5,8 @@ import { join } from 'node:path';
 // Compile in the isolated packed consumer, without workspace/test ambient declarations.
 export async function checkBrowserTypes(directory, repository) {
   const source = `
-import { BugDrop } from '@bugdrop/browser';
-import { BugDropOptIn } from '@bugdrop/browser/opt-in';
+import { BugDrop } from '@bugdrophq/bugdrop';
+import { BugDropOptIn } from '@bugdrophq/bugdrop/opt-in';
 declare global {
   interface Window {
     BugDrop?: { open(): void; registerFlow(name: string): void };
