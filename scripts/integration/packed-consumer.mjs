@@ -100,18 +100,21 @@ async function installTarballs(directory, tarballs) {
   return createRequire(join(directory, 'package.json'));
 }
 
-export async function installPreviousBrowser(archive, expectedSha256) {
+export async function installBrowserArchive(
+  archive,
+  expectedSha256,
+  browserPackage = '@bugdrop/browser'
+) {
   const bytes = await readFile(archive);
-  assert.equal(sha256(bytes), expectedSha256, 'Previous browser tarball SHA-256 mismatch');
-  const directory = await realpath(await mkdtemp(join(tmpdir(), 'bugdrop-previous-browser-')));
+  assert.equal(sha256(bytes), expectedSha256, 'Browser tarball SHA-256 mismatch');
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'bugdrop-packed-browser-')));
   const close = () => rm(directory, { recursive: true, force: true });
   try {
-    const verifiedArchive = join(directory, 'previous-browser.tgz');
+    const verifiedArchive = join(directory, 'browser.tgz');
     await writeFile(verifiedArchive, bytes);
     const require = await installTarballs(directory, [verifiedArchive]);
-    const browserPackage = '@bugdrop/browser';
     const installed = await realpath(require.resolve(browserPackage));
-    const installedPackage = join(directory, 'node_modules', '@bugdrop', 'browser');
+    const installedPackage = join(directory, 'node_modules', browserPackage);
     assert.ok(installed.startsWith(join(installedPackage, 'dist') + '/'));
     const { name, version } = JSON.parse(await readFile(join(installedPackage, 'package.json')));
     assert.equal(name, browserPackage);

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { installConsumer, installPreviousBrowser } from './integration/packed-consumer.mjs';
+import { installBrowserArchive, installConsumer } from './integration/packed-consumer.mjs';
 import { sha256 } from './integration/verified-script.mjs';
 import { qualifyPackedBrowser, qualifyReleaseCandidate } from './widget-release/browser.mjs';
 import {
@@ -24,7 +24,7 @@ const release = validateWidgetReleaseReceipt(JSON.parse(await readFile(receiptPa
 const previousSha256 = requireSha256(previousSha);
 const legacyAsset = { url: stableWidgetAlias, sha256: requireSha256(approvedAliasSha) };
 const preflightOverride = options[0] === '--preflight-override';
-const previous = await installPreviousBrowser(resolve(previousArchive), previousSha256);
+const previous = await installBrowserArchive(resolve(previousArchive), previousSha256);
 try {
   const current = await installConsumer(resolve(import.meta.dirname, '..'));
   try {
