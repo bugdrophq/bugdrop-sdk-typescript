@@ -4,11 +4,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   merge_group:
+  workflow_call:
 
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import {
+  installBrowserArchive,
   installConsumer,
-  installPreviousBrowser,
 } from '../../scripts/integration/packed-consumer.mjs';
 import { readVerifiedScript, sha256 } from '../../scripts/integration/verified-script.mjs';
 import {
@@ -62,10 +62,10 @@ async function checkArchivedDefault(t, browser, origin, network) {
   assert.equal(Boolean(archive), Boolean(digest), 'Provide both previous archive and digest');
   if (!archive) return;
   await assert.rejects(
-    installPreviousBrowser(archive, '0'.repeat(64)),
-    /Previous browser tarball SHA-256 mismatch/
+    installBrowserArchive(archive, '0'.repeat(64)),
+    /Browser tarball SHA-256 mismatch/
   );
-  const previous = await installPreviousBrowser(archive, digest);
+  const previous = await installBrowserArchive(archive, digest);
   t.after(() => previous.close());
   t.diagnostic(`Archived browser package version: ${previous.versions.browser}`);
 

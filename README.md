@@ -59,7 +59,8 @@ npm ci
 npm run validate
 ```
 
-No command in this repository publishes or deploys packages. See [architecture](docs/architecture.md),
+Local commands do not publish packages. The [SDK release workflow](docs/npm-release.md) requires
+explicit approval before npm Trusted Publishing can run. See [architecture](docs/architecture.md),
 [protocol](docs/protocol.md), [security contract](docs/security.md), and the
 [Next.js](docs/examples/nextjs-route.md) and [Express](docs/examples/express-route.md) endpoint
 examples for details.
