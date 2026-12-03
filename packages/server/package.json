@@ -1,6 +1,6 @@
 {
   "name": "@bugdrophq/bugdrop-server",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Server-only capability exchange client for BugDrop",
   "repository": {
     "type": "git",
