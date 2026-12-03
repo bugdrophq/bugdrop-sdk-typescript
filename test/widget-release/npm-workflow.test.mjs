@@ -14,6 +14,7 @@ test('only the protected main-branch publish job can get an npm identity', () =>
   assert.equal(workflow.on.workflow_dispatch.inputs.publish.default, false);
   assert.deepEqual(workflow.permissions, {});
   assert.ok(Object.hasOwn(ci.on, 'workflow_call'));
+  assert.match(ci.concurrency.group, /github\.event_name == 'workflow_dispatch' && github\.run_id/);
   assert.equal(workflow.jobs.ci.uses, './.github/workflows/ci.yml');
   assert.equal(workflow.jobs.prepare.needs, 'ci');
   assert.equal(workflow.jobs.publish.needs, 'prepare');
@@ -45,5 +46,27 @@ test('public workflow rejects duplicate and invalid versions before reading npm'
     );
     assert.equal(run.status, 1);
     assert.match(run.stderr, reason);
+  }
+});
+
+test('prepare rejects a known conflicting tag before the publish job can run', () => {
+  const tagCheck = workflow.jobs.prepare.steps.find((step) => step.id === 'tag-preflight');
+  assert.equal(tagCheck.if, 'inputs.publish');
+  for (const [ref, sha, expected] of [
+    ['refs/tags/v0.2.2', 'other', 1],
+    ['refs/tags/v0.2.2', 'candidate', 0],
+    ['refs/tags/v0.2.2-rc.0', 'other', 0],
+  ]) {
+    const feed = JSON.stringify([{ ref, object: { type: 'commit', sha } }]);
+    const run = spawnSync(
+      'bash',
+      ['-eo', 'pipefail', '-c', `gh() { printf '%s' "$REF_FEED"; }\n${tagCheck.run}`],
+      {
+        cwd: fileURLToPath(root),
+        encoding: 'utf8',
+        env: { ...process.env, REF_FEED: feed, VERSION: '0.2.2', GITHUB_SHA: 'candidate' },
+      }
+    );
+    assert.equal(run.status, expected, run.stderr);
   }
 });

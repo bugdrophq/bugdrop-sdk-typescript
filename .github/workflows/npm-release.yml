@@ -66,6 +66,20 @@ jobs:
         run: npx --yes npm@11.19.1 ci
       - name: Check version and current npm state
         run: node scripts/npm-release.mjs preflight "$VERSION" "$PREVIOUS_VERSION" "$PUBLISH"
+      - name: Reject a conflicting release tag before entering the approval gate
+        id: tag-preflight
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="v$VERSION"
+          ref_feed="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")"
+          if ! jq -e --arg tag "refs/tags/$tag" --arg sha "$GITHUB_SHA" \
+            'all(.[]|select(.ref==$tag); .object.type=="commit" and .object.sha==$sha)' <<< "$ref_feed"; then
+            echo "Release tag $tag already points to another object." >&2
+            exit 1
+          fi
       - name: Build and qualify the packed browser and server SDK
         id: bundle
         shell: bash

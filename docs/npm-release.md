@@ -19,6 +19,9 @@ own version.
 3. For an approved release, dispatch with `publish` on. After the checks succeed, the
    `npm-release` environment pauses the job. Review the source commit, Widget pin, and SHA-256
    values in the run summary, then use **Review deployments** to approve the exact run.
+   For changes to submission or delivery, verify the separate staging dogfood or rehearsal
+   receipt before approving. The npm workflow exercises the local staging tests and live Widget
+   loading. Staging report submissions still use the separately approved staging environment.
 4. GitHub Actions uses npm Trusted Publishing to upload the verified archives. The workflow
    checks both public `latest` tags and verifies an unauthenticated install in ESM and CommonJS
    before it publishes the GitHub Release at the tested commit.
