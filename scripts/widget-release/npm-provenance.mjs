@@ -14,8 +14,9 @@ export function verifyProvenance(audit, { name, version, digest, repository, com
     Buffer.from(attestations[0].bundle.dsseEnvelope.payload, 'base64').toString('utf8')
   );
   assert.equal(statement.predicateType, provenanceType);
+  const packagePath = name.split('/').map(encodeURIComponent).join('/');
   assert.deepEqual(statement.subject, [
-    { name: `pkg:npm/${name.replace('@', '%40')}@${version}`, digest: { sha512: digest } },
+    { name: `pkg:npm/${packagePath}@${version}`, digest: { sha512: digest } },
   ]);
   const { buildDefinition, runDetails } = statement.predicate;
   const source = `https://github.com/${repository}`;
@@ -39,8 +40,7 @@ export function verifyProvenance(audit, { name, version, digest, repository, com
   );
   const invocation = new URL(runDetails.metadata.invocationId);
   assert.equal(invocation.origin, 'https://github.com');
-  assert.match(
-    invocation.pathname,
-    new RegExp(`^/${repository}/actions/runs/${runId}/attempts/[1-9][0-9]*$`)
-  );
+  const attemptPrefix = `/${repository}/actions/runs/${runId}/attempts/`;
+  assert.ok(invocation.pathname.startsWith(attemptPrefix));
+  assert.match(invocation.pathname.slice(attemptPrefix.length), /^[1-9][0-9]*$/);
 }
