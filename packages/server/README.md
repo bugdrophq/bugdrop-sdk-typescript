@@ -1,9 +1,9 @@
-# `@bugdrop/server`
+# `@bugdrophq/bugdrop-server`
 
 Server-only client for creating short-lived BugDrop submission capabilities.
 
 ```ts
-import { BugDrop } from '@bugdrop/server';
+import { BugDrop } from '@bugdrophq/bugdrop-server';
 
 const bugdrop = new BugDrop({ apiKey: process.env.BUGDROP_API_KEY });
 
@@ -44,7 +44,7 @@ and maintained [Next.js](../../docs/examples/nextjs-route.md) and
 ## Explicit opt-in exchange
 
 ```ts
-import { BugDropOptIn, BugDropOptInError } from '@bugdrop/server/opt-in';
+import { BugDropOptIn, BugDropOptInError } from '@bugdrophq/bugdrop-server/opt-in';
 
 // trustedConfiguration comes from your reviewed server-side configuration export.
 // It includes the exact endpoint/origin/scope, catalog and pinned confirmation keys.
@@ -84,8 +84,8 @@ mocked client exchange is not evidence of issuer durable authorization accountin
 
 This client requires the separately qualified V2 issuer, credentials, publication and
 online verification infrastructure described by the frozen P0 contract. Installing the
-package does not provision or enable them. Existing `@bugdrop/server` V1 exports remain
-unchanged; `@bugdrop/server/opt-in` is server-only in both runtime and package exports.
+package does not provision or enable them. Existing `@bugdrophq/bugdrop-server` V1 exports remain
+unchanged; `@bugdrophq/bugdrop-server/opt-in` is server-only in both runtime and package exports.
 
 ## Managed anonymous admission
 
@@ -99,8 +99,8 @@ This support is prepared locally; deployment and package publication are separat
 
 ## Managed capability adapters
 
-Use `createCapabilityHandler` from `@bugdrop/server/adapter` for a Node20+ Web
-Request/Response handler or `createNodeCapabilityHandler` from `@bugdrop/server/node`
+Use `createCapabilityHandler` from `@bugdrophq/bugdrop-server/adapter` for a Node20+ Web
+Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop-server/node`
 for native Node streams. Select explicit anonymous or customer-policy mode and enable
 with literal `true`. Both default to `/api/bugdrop-capability/v1/` and managed production
 admission. The browser exports `createAnonymousTokenProvider` and

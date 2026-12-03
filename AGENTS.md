@@ -6,9 +6,9 @@
 - The `mean-weasel/bugdrop` repository is authoritative for the hosted widget, Worker, and protocol.
   Cross-repository assumptions must be recorded in `docs/protocol.md` and protected by fixtures or
   tests here.
-- `@bugdrop/browser` is a loader/controller. Never copy the hosted widget implementation into this
+- `@bugdrophq/bugdrop` is a loader/controller. Never copy the hosted widget implementation into this
   repository.
-- `@bugdrop/server` is server-only. Never introduce server credentials, customer user identifiers,
+- `@bugdrophq/bugdrop-server` is server-only. Never introduce server credentials, customer user identifiers,
   repository selectors, labels, or privileged flow configuration into the browser package.
 
 ## Changes

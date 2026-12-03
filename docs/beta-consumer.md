@@ -1,6 +1,6 @@
 # Private hosted V1 consumer
 
-This bundle uses the ordinary V1 exports. The packages are unpublished previews. Use the full
+This bundle uses the ordinary V1 exports for approved preview integrations. Use the full
 source commit and `provenance.json` SHA-256 values to identify the exact files. Read the two
 versioned tarball filenames from that manifest.
 

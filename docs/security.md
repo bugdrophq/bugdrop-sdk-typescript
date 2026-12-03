@@ -8,7 +8,7 @@ security because it deliberately receives no stable end-user identifier.
 
 Every customer capability endpoint MUST:
 
-- keep `BUGDROP_API_KEY` in server-only configuration and call `@bugdrop/server` only on the server;
+- keep `BUGDROP_API_KEY` in server-only configuration and call `@bugdrophq/bugdrop-server` only on the server;
 - accept only `POST` with a small JSON body containing `submissionId` and `payloadDigest`;
 - compare the request `Origin` to an exact customer-owned allowlist before issuing a capability;
 - return `Cache-Control: no-store` and prevent CDN or application response caching;
@@ -29,7 +29,7 @@ reach the endpoint and for containing abuse before requesting shared Application
 
 Never use public framework prefixes for `BUGDROP_API_KEY`, including `NEXT_PUBLIC_` or `VITE_`.
 Keep it in a server-only secret store. The browser package has no API-key option and does not import
-`@bugdrop/server`. `npm run test:security` inspects the built browser artifacts and package graph for
+`@bugdrophq/bugdrop-server`. `npm run test:security` inspects the built browser artifacts and package graph for
 regressions across this boundary.
 
 BugDrop may enforce protections at the Application, credential, network/IP, replay, payload, and

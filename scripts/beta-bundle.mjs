@@ -21,18 +21,21 @@ await mkdir(join(destination, 'vendor'));
 await mkdir(join(destination, 'src'));
 run('npm', ['run', 'build']);
 const files = [];
+const dependencies = {};
 for (const name of ['browser', 'server']) {
   const packed = JSON.parse(
     run('npm', [
       'pack',
-      `--workspace=@bugdrop/${name}`,
+      `--workspace=./packages/${name}`,
       '--json',
       '--ignore-scripts',
       '--pack-destination',
       join(destination, 'vendor'),
     ])
   )[0];
-  files.push(`vendor/${packed.filename}`);
+  const file = `vendor/${packed.filename}`;
+  files.push(file);
+  dependencies[packed.name] = `file:${file}`;
 }
 for (const name of ['handler', 'transport']) {
   await copyFile(
@@ -46,9 +49,6 @@ for (const name of ['browser.ts', 'server.ts']) {
 await copyFile(
   join(repository, anonymous ? 'docs/anonymous-consumer.md' : 'docs/beta-consumer.md'),
   join(destination, 'README.md')
-);
-const dependencies = Object.fromEntries(
-  files.map((file, index) => [`@bugdrop/${index === 0 ? 'browser' : 'server'}`, `file:${file}`])
 );
 await writeFile(
   join(destination, 'package.json'),

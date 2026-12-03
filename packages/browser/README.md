@@ -1,4 +1,4 @@
-# `@bugdrop/browser`
+# `@bugdrophq/bugdrop`
 
 Typed loader/controller for BugDrop's hosted widget. The package does not bundle or reimplement the
 widget.
@@ -10,7 +10,7 @@ page before calling `init`. Do not run both installations on one page. See the r
 [manual migration guidance](../../docs/architecture.md#direct-script-tag-installation).
 
 ```ts
-import { BugDrop } from '@bugdrop/browser';
+import { BugDrop } from '@bugdrophq/bugdrop';
 
 const controller = BugDrop.init({
   applicationId: 'app_public_123',
@@ -43,7 +43,7 @@ current public widget.
 
 ## Explicit metadata opt-in entrypoint
 
-`@bugdrop/browser/opt-in` exports `BugDropOptIn.init` with the same presentation
+`@bugdrophq/bugdrop/opt-in` exports `BugDropOptIn.init` with the same presentation
 options and a distinct `tokenProviderWithMetadata(binding, metadata)` callback.
 The callback receives the unchanged validated submission binding plus a fresh frozen
 `{ metadataVersion: 1, browserSdkVersion }` object. The version comes from this
@@ -51,7 +51,7 @@ installed browser package, never from caller options, a server version, or widge
 The callback must return the existing short-lived capability envelope only after
 its trusted backend has completed the separately qualified opt-in verification.
 
-The ordinary `@bugdrop/browser` import and its one-argument `tokenProvider` remain
+The ordinary `@bugdrophq/bugdrop` import and its one-argument `tokenProvider` remain
 unchanged. Do not supply both callbacks or mix classic and opt-in initialization on
 one page. Existing direct widget installations are not adopted. An opt-in callback
 failure is redacted and never triggers loader fallback or an automatic retry. A
@@ -68,8 +68,8 @@ alone does not establish usable V2 service support or authorize publication.
 
 ## Managed capability adapters
 
-Use `createCapabilityHandler` from `@bugdrop/server/adapter` for a Node20+ Web
-Request/Response handler or `createNodeCapabilityHandler` from `@bugdrop/server/node`
+Use `createCapabilityHandler` from `@bugdrophq/bugdrop-server/adapter` for a Node20+ Web
+Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop-server/node`
 for native Node streams. Select explicit anonymous or customer-policy mode and enable
 with literal `true`. Both default to `/api/bugdrop-capability/v1/` and managed production
 admission. The browser exports `createAnonymousTokenProvider` and

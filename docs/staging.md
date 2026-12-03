@@ -62,7 +62,7 @@ Miniflare adapter as remote proof.
 The private `scripts/staging/remote-capability-provider.mjs` helper pins a provider's read-only
 `inspectTarget()` result to the approved target and run ID before scenario credentials are resolved.
 For each scenario it checks the provider endpoint and origin, rejects the public fixture API key,
-and constructs the installed `@bugdrop/server` client with the scenario's server-only API key and
+and constructs the installed `@bugdrophq/bugdrop-server` client with the scenario's server-only API key and
 the approved V1 endpoint. The worker uses this helper for its seven SDK issuance scenarios.
 Its packed-consumer check injects fake HTTP and verifies the V1 request bytes and bearer derivation;
 it also proves that mismatched target or endpoint preflight sends no request and resolves no key.

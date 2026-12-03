@@ -1,4 +1,4 @@
-import { BugDrop } from '@bugdrop/browser';
+import { BugDrop } from '@bugdrophq/bugdrop';
 import { createV1TokenProvider } from './transport.js';
 
 // Call once after your authenticated page has loaded. These values are public.

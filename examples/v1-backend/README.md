@@ -1,6 +1,6 @@
 # V1 customer same-origin integration
 
-This framework-neutral example connects `@bugdrop/browser` to `@bugdrop/server` through the
+This framework-neutral example connects `@bugdrophq/bugdrop` to `@bugdrophq/bugdrop-server` through the
 customer's backend. It is a local customer transport example, not a hosted service or widget
 qualification. Mount `createV1Handler` at exactly `POST /api/bugdrop-capability/v1` on the
 configured HTTPS application origin (HTTP only for canonical loopback origins, including
@@ -48,7 +48,7 @@ bodies or capability responses.
 ## Browser
 
 ```ts
-import { BugDrop } from '@bugdrop/browser';
+import { BugDrop } from '@bugdrophq/bugdrop';
 import { createV1TokenProvider } from './transport.js';
 
 BugDrop.init({
@@ -80,7 +80,7 @@ npm run example:v1:loopback -- --state-dir /absolute/private/bugdrop-loopback-st
 ```
 
 Open the printed `http://127.0.0.1:<port>/` URL and click **Request local capability**. The
-page initializes `@bugdrop/browser` with a same-origin, fixture-only widget double. A click asks
+page initializes `@bugdrophq/bugdrop` with a same-origin, fixture-only widget double. A click asks
 that double to call the browser loader's registered token-provider hook with the local submission
 binding. The V1 browser transport then calls the same-origin route, which checks a cookie-backed
 session and CSRF token before the server SDK calls an injected local issuer stub. The double does

@@ -1,4 +1,4 @@
-import type { SubmissionTokenProvider } from '@bugdrop/browser';
+import type { SubmissionTokenProvider } from '@bugdrophq/bugdrop';
 
 const PATH = '/api/bugdrop-capability/v1';
 const REQUEST_LIMIT = 1024;

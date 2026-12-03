@@ -9,14 +9,14 @@ export async function checkAdapterExports(consumer) {
   const entry = join(consumer.directory, 'adapter-consumer.mjs');
   await writeFile(
     entry,
-    "export * from '@bugdrop/server/adapter'; export * from '@bugdrop/server/node'; export { createAnonymousTokenProvider, createCustomerPolicyTokenProvider } from '@bugdrop/browser';"
+    "export * from '@bugdrophq/bugdrop-server/adapter'; export * from '@bugdrophq/bugdrop-server/node'; export { createAnonymousTokenProvider, createCustomerPolicyTokenProvider } from '@bugdrophq/bugdrop';"
   );
   const esm = await import(pathToFileURL(entry).href);
   const require = createRequire(entry);
   const cjs = {
-    ...require('@bugdrop/server/adapter'),
-    ...require('@bugdrop/server/node'),
-    ...require('@bugdrop/browser'),
+    ...require('@bugdrophq/bugdrop-server/adapter'),
+    ...require('@bugdrophq/bugdrop-server/node'),
+    ...require('@bugdrophq/bugdrop'),
   };
   for (const module of [esm, cjs]) {
     assert.equal(typeof module.createCapabilityHandler, 'function');
@@ -30,7 +30,10 @@ export async function checkAdapterExports(consumer) {
   }
   for (const name of ['adapter', 'node']) {
     const result = await build({
-      stdin: { contents: `import '@bugdrop/server/${name}';`, resolveDir: consumer.directory },
+      stdin: {
+        contents: `import '@bugdrophq/bugdrop-server/${name}';`,
+        resolveDir: consumer.directory,
+      },
       platform: 'browser',
       bundle: true,
       write: false,
@@ -42,7 +45,7 @@ export async function checkAdapterExports(consumer) {
   const browser = await build({
     stdin: {
       contents:
-        "import { createAnonymousTokenProvider } from '@bugdrop/browser'; globalThis.provider = createAnonymousTokenProvider;",
+        "import { createAnonymousTokenProvider } from '@bugdrophq/bugdrop'; globalThis.provider = createAnonymousTokenProvider;",
       resolveDir: consumer.directory,
     },
     platform: 'browser',

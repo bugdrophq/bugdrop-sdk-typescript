@@ -1,7 +1,12 @@
 {
-  "name": "@bugdrop/browser",
+  "name": "@bugdrophq/bugdrop",
   "version": "0.2.1",
   "description": "Browser loader and controller for the hosted BugDrop widget",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bugdrophq/bugdrop-sdk-typescript.git",
+    "directory": "packages/browser"
+  },
   "license": "MIT",
   "type": "module",
   "sideEffects": true,

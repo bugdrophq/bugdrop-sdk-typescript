@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCapabilityHandler } from '@bugdrop/server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
 import {
   body,
   denied,

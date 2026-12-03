@@ -307,6 +307,6 @@ function isHostedWidgetApi(value: unknown): value is HostedWidgetApi {
 
 function assertBrowserRuntime(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    throw new Error('@bugdrop/browser must be initialized in a browser');
+    throw new Error('@bugdrophq/bugdrop must be initialized in a browser');
   }
 }

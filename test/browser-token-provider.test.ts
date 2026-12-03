@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAnonymousTokenProvider, createCustomerPolicyTokenProvider } from '@bugdrop/browser';
+import {
+  createAnonymousTokenProvider,
+  createCustomerPolicyTokenProvider,
+} from '@bugdrophq/bugdrop';
 import { binding, capability, origin, path } from './helpers/adapter-fixture.js';
 afterEach(() => {
   vi.unstubAllGlobals();

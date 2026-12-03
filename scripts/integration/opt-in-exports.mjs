@@ -8,13 +8,13 @@ import { build } from 'esbuild';
 
 // Runs for each implemented opt-in subpath, allowing isolated P1/P2 branches to
 // share root integration checks without depending on each other's unmerged code.
-export async function checkOptInExports(directory, repository) {
+export async function checkOptInExports(directory, repository, names) {
   const require = createRequire(join(directory, 'package.json'));
   for (const name of ['browser', 'server']) {
-    const root = join(directory, 'node_modules/@bugdrop', name);
+    const root = join(directory, 'node_modules', names[name]);
     const manifest = JSON.parse(await readFile(join(root, 'package.json')));
     if (!manifest.exports['./opt-in']) continue;
-    const specifier = `@bugdrop/${name}/opt-in`;
+    const specifier = `${names[name]}/opt-in`;
     const entry = join(directory, `${name}-opt-in.mjs`);
     await writeFile(entry, `export { BugDropOptIn } from '${specifier}';\n`);
     const esm = (await import(pathToFileURL(entry).href)).BugDropOptIn;

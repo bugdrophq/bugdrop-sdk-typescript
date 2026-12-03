@@ -13,6 +13,7 @@ const builtText = (
 ).join('\n');
 
 const forbidden = [
+  '@bugdrophq/bugdrop-server',
   '@bugdrop/server',
   'BUGDROP_API_KEY',
   'NEXT_PUBLIC_BUGDROP_API_KEY',
@@ -43,12 +44,16 @@ const dependencyText = JSON.stringify({
   peerDependencies: packageJson.peerDependencies,
   optionalDependencies: packageJson.optionalDependencies,
 });
-if (dependencyText.includes('@bugdrop/server')) {
-  throw new Error('Browser security boundary failed: @bugdrop/browser depends on @bugdrop/server');
+for (const serverName of ['@bugdrophq/bugdrop-server', '@bugdrop/server']) {
+  if (dependencyText.includes(serverName)) {
+    throw new Error(
+      `Browser security boundary failed: ${packageJson.name} depends on ${serverName}`
+    );
+  }
 }
 
 for (const subpath of Object.keys(packageJson.exports)) {
-  const specifier = '@bugdrop/browser' + (subpath === '.' ? '' : subpath.slice(1));
+  const specifier = '@bugdrophq/bugdrop' + (subpath === '.' ? '' : subpath.slice(1));
   const browserConsumer = await build({
     stdin: {
       contents: `import * as SDK from '${specifier}'; window.SDK = SDK;`,
@@ -72,7 +77,7 @@ const serverManifest = JSON.parse(
   await readFile(resolve(repositoryRoot, 'packages/server/package.json'), 'utf8')
 );
 for (const subpath of Object.keys(serverManifest.exports)) {
-  const specifier = '@bugdrop/server' + (subpath === '.' ? '' : subpath.slice(1));
+  const specifier = '@bugdrophq/bugdrop-server' + (subpath === '.' ? '' : subpath.slice(1));
   const bundled = await build({
     stdin: { contents: `import '${specifier}';`, resolveDir: repositoryRoot },
     bundle: true,
@@ -83,7 +88,7 @@ for (const subpath of Object.keys(serverManifest.exports)) {
   });
   const output = bundled.outputFiles[0]?.text ?? '';
   if (
-    !output.includes('@bugdrop/server cannot be imported into browser code') ||
+    !output.includes('@bugdrophq/bugdrop-server cannot be imported into browser code') ||
     /node:crypto|Authorization|bd_api_v[12]|bd_auth_v[12]/.test(output)
   ) {
     throw new Error(`${specifier} browser condition did not fail closed`);

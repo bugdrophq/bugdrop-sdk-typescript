@@ -16,7 +16,7 @@ From the root of your Next.js app, put the two verified tarballs in a new, empty
 `vendor/bugdrop/` directory. Install them from paths relative to that root:
 
 ```sh
-npm install ./vendor/bugdrop/bugdrop-browser-*.tgz ./vendor/bugdrop/bugdrop-server-*.tgz
+npm install ./vendor/bugdrop/bugdrophq-bugdrop-[0-9]*.tgz ./vendor/bugdrop/bugdrophq-bugdrop-server-[0-9]*.tgz
 ```
 
 Keep the two tarballs in the private build inputs alongside `package.json` and `package-lock.json`.
@@ -114,7 +114,7 @@ CSRF token your server policy expects, not the BugDrop API key.
 'use client';
 
 import { useState } from 'react';
-import { BugDrop } from '@bugdrop/browser';
+import { BugDrop } from '@bugdrophq/bugdrop';
 import { createV1TokenProvider } from '@/lib/bugdrop/transport';
 import { readCurrentCustomerCsrfToken } from '@/lib/customer-csrf';
 

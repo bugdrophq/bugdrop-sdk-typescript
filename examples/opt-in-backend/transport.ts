@@ -1,4 +1,4 @@
-import type { SubmissionTokenProviderWithMetadata } from '@bugdrop/browser/opt-in';
+import type { SubmissionTokenProviderWithMetadata } from '@bugdrophq/bugdrop/opt-in';
 
 // This module is the only example module intended for browser bundles.
 export const tokenProviderWithMetadata: SubmissionTokenProviderWithMetadata = async (

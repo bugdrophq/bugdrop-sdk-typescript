@@ -3,13 +3,15 @@
 Official TypeScript packages for adding authenticated BugDrop feedback to an application. The SDK
 is an additional installation method; BugDrop's direct script-tag installation remains supported.
 
-- `@bugdrop/browser` loads and controls the hosted BugDrop widget.
-- `@bugdrop/server` exchanges a server-only Application credential for a short-lived submission
+- `@bugdrophq/bugdrop` loads and controls the hosted BugDrop widget.
+- `@bugdrophq/bugdrop-server` exchanges a server-only Application credential for a short-lived submission
   capability after your application applies its own access controls.
 
-The packages are unpublished previews for approved integrations. The
-[private V1 beta bundle](docs/beta-consumer.md) is the installation path for invited testers.
+The SDK is in preview for approved integrations. The
+[private V1 beta bundle](docs/beta-consumer.md) provides pinned tarballs for invited testers.
 Confirm hosted delivery readiness for the specific Application with your beta operator.
+Earlier private tarballs used `@bugdrop/browser` and `@bugdrop/server`. When upgrading those
+installations, update the two package names in both dependencies and imports.
 
 ## Security model
 
@@ -71,8 +73,8 @@ publication or deployment. Hosted fresh-user acceptance remains a separate opera
 
 ## Managed capability adapters
 
-Use `createCapabilityHandler` from `@bugdrop/server/adapter` for a Node20+ Web
-Request/Response handler or `createNodeCapabilityHandler` from `@bugdrop/server/node`
+Use `createCapabilityHandler` from `@bugdrophq/bugdrop-server/adapter` for a Node20+ Web
+Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop-server/node`
 for native Node streams. Select explicit anonymous or customer-policy mode and enable
 with literal `true`. Both default to `/api/bugdrop-capability/v1/` and managed production
 admission. The browser exports `createAnonymousTokenProvider` and

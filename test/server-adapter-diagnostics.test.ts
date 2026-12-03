@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createCapabilityHandler } from '@bugdrop/server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
 import { failureReporter } from '../packages/server/src/adapter-diagnostics.js';
 import { denied, options, request } from './helpers/adapter-fixture.js';
 it('emits immutable sanitized allowlisted metadata at most once', () => {
