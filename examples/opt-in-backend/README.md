@@ -9,9 +9,9 @@ into the customer's browser application. Mount the handler at exactly
 
 ```ts
 import { createOptInHandler } from './handler.js';
-import type { BugDropOptInOptions } from '@bugdrophq/bugdrop-server/opt-in';
+import type { BugDropOptInOptions } from '@bugdrophq/bugdrop/server/opt-in';
 
-// Load the complete trusted configuration described in @bugdrophq/bugdrop-server's README:
+// Load the complete trusted configuration described in docs/server.md:
 // V2 credential, application/scope, canonical origin/issuer endpoint, catalog and confirmation keys.
 declare const serverConfig: BugDropOptInOptions;
 

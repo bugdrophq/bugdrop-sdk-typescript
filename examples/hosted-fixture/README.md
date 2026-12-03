@@ -1,7 +1,7 @@
 # HTTPS customer SDK fixture
 
 This is a staging-only customer application shell for the V1 BugDrop SDK. It uses the packed
-`@bugdrophq/bugdrop` loader and `@bugdrophq/bugdrop-server` through the existing V1 same-origin handler with mandatory `managed-v1` admission.
+`@bugdrophq/bugdrop` loader and `@bugdrophq/bugdrop/server` through the existing V1 same-origin handler with mandatory `managed-v1` admission.
 The existing authenticated `mountFeedback` helper preserves cookie/CSRF transport. Unlike the
 anonymous invitee example, this private fixture retains its password, session, rate, lease, and
 ID-to-content checks; it adds managed admission rather than removing existing restrictions.
@@ -47,7 +47,7 @@ The build produces the browser bundle from the installed workspace package in `p
 The Wrangler dry run confirms that the Worker, its Node-compatible server package, static asset,
 and Durable Object bundle; it does not deploy or assign a route.
 Wrangler's browser-oriented resolver would select the intentionally empty browser guard of
-`@bugdrophq/bugdrop-server`, so `wrangler.toml` explicitly aliases that import to the built server entry.
+`@bugdrophq/bugdrop/server`, so `wrangler.toml` explicitly aliases that import to the built server entry.
 The dry run must show no missing-export warning.
 
 Before an operator deploys, confirm that the dedicated fixture hostname is still unclaimed in the

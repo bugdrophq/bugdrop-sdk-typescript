@@ -1,7 +1,7 @@
 {
   "name": "@bugdrophq/bugdrop",
-  "version": "0.2.2",
-  "description": "Browser loader and controller for the hosted BugDrop widget",
+  "version": "0.3.0",
+  "description": "BugDrop browser loader and server capability SDK",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bugdrophq/bugdrop-sdk-typescript.git",
@@ -20,21 +20,87 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./opt-in": {
-      "types": "./dist/opt-in.d.ts",
-      "import": "./dist/opt-in.js",
-      "require": "./dist/opt-in.cjs"
+      "import": {
+        "types": "./dist/opt-in.d.ts",
+        "default": "./dist/opt-in.js"
+      },
+      "require": {
+        "types": "./dist/opt-in.d.cts",
+        "default": "./dist/opt-in.cjs"
+      }
+    },
+    "./server": {
+      "browser": {
+        "import": "./dist/server/browser.js",
+        "require": "./dist/server/browser.cjs"
+      },
+      "import": {
+        "types": "./dist/server/index.d.ts",
+        "default": "./dist/server/index.js"
+      },
+      "require": {
+        "types": "./dist/server/index.d.cts",
+        "default": "./dist/server/index.cjs"
+      }
+    },
+    "./server/opt-in": {
+      "browser": {
+        "import": "./dist/server/browser.js",
+        "require": "./dist/server/browser.cjs"
+      },
+      "import": {
+        "types": "./dist/server/opt-in.d.ts",
+        "default": "./dist/server/opt-in.js"
+      },
+      "require": {
+        "types": "./dist/server/opt-in.d.cts",
+        "default": "./dist/server/opt-in.cjs"
+      }
+    },
+    "./server/adapter": {
+      "browser": {
+        "import": "./dist/server/browser.js",
+        "require": "./dist/server/browser.cjs"
+      },
+      "import": {
+        "types": "./dist/server/adapter.d.ts",
+        "default": "./dist/server/adapter.js"
+      },
+      "require": {
+        "types": "./dist/server/adapter.d.cts",
+        "default": "./dist/server/adapter.cjs"
+      }
+    },
+    "./server/node": {
+      "browser": {
+        "import": "./dist/server/browser.js",
+        "require": "./dist/server/browser.cjs"
+      },
+      "import": {
+        "types": "./dist/server/node.d.ts",
+        "default": "./dist/server/node.js"
+      },
+      "require": {
+        "types": "./dist/server/node.d.cts",
+        "default": "./dist/server/node.cjs"
+      }
     }
   },
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsup src/index.ts src/opt-in.ts --format esm,cjs --dts --sourcemap --clean --target es2022",
+    "build": "tsup src/index.ts src/opt-in.ts --format esm,cjs --dts --sourcemap --clean --target es2022 && tsup ../server/src/index.ts ../server/src/browser.ts ../server/src/opt-in.ts ../server/src/adapter.ts ../server/src/node.ts --format esm,cjs --dts --sourcemap --out-dir dist/server --target node20 --platform node --tsconfig ../server/tsconfig.json",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   }
 }

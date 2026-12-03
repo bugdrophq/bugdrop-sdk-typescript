@@ -11,7 +11,7 @@ import { providerObserverFixture } from './provider-observer-support.mjs';
 
 const repository = resolve(import.meta.dirname, '../..');
 const { version: candidateVersion } = JSON.parse(
-  await readFile(resolve(repository, 'packages/server/package.json'), 'utf8')
+  await readFile(resolve(repository, 'packages/browser/package.json'), 'utf8')
 );
 let consumer, fixtures;
 before(async () => {

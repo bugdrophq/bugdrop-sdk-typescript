@@ -10,7 +10,7 @@ import { build } from 'esbuild';
 if (!process.argv[2]) throw new Error('Pass the beta bundle directory');
 const source = resolve(process.argv[2]);
 const manifest = JSON.parse(await readFile(join(source, 'provenance.json'), 'utf8'));
-assert.equal(manifest.schemaVersion, 1);
+assert.ok([1, 2].includes(manifest.schemaVersion));
 assert.ok([undefined, 'anonymous', 'authenticated'].includes(manifest.consumerMode));
 const anonymous = manifest.consumerMode === 'anonymous';
 assert.match(manifest.sourceCommit, /^[a-f0-9]{40}$/);
@@ -22,16 +22,28 @@ const required = [
   'README.md',
   ...['browser', 'server', 'handler', 'transport'].map((name) => `src/${name}.ts`),
 ];
-assert.equal(files.length, required.length + 2, 'Incomplete artifact manifest');
+assert.equal(
+  files.length,
+  required.length + (manifest.schemaVersion === 2 ? 1 : 2),
+  'Incomplete artifact manifest'
+);
 for (const file of required) assert.ok(files.includes(file), `Missing artifact: ${file}`);
 const archiveNames = files.filter((file) => file.startsWith('vendor/'));
-assert.ok(
-  [
-    [/^vendor\/bugdrophq-bugdrop-\d[^/]*\.tgz$/, /^vendor\/bugdrophq-bugdrop-server-\d[^/]*\.tgz$/],
-    [/^vendor\/bugdrop-browser-\d[^/]*\.tgz$/, /^vendor\/bugdrop-server-\d[^/]*\.tgz$/],
-  ].some((pair) => pair.every((pattern) => archiveNames.some((file) => pattern.test(file)))),
-  'Expected one matching browser and server archive pair'
-);
+if (manifest.schemaVersion === 2) {
+  assert.equal(archiveNames.length, 1);
+  assert.match(archiveNames[0], /^vendor\/bugdrophq-bugdrop-\d[^/]*\.tgz$/);
+} else {
+  assert.ok(
+    [
+      [
+        /^vendor\/bugdrophq-bugdrop-\d[^/]*\.tgz$/,
+        /^vendor\/bugdrophq-bugdrop-server-\d[^/]*\.tgz$/,
+      ],
+      [/^vendor\/bugdrop-browser-\d[^/]*\.tgz$/, /^vendor\/bugdrop-server-\d[^/]*\.tgz$/],
+    ].some((pair) => pair.every((pattern) => archiveNames.some((file) => pattern.test(file)))),
+    'Expected one matching browser and server archive pair'
+  );
+}
 for (const [file, expected] of Object.entries(manifest.sha256)) {
   assert.match(
     file,

@@ -41,7 +41,7 @@ Headers:
 - `Content-Type: application/json`
 - `Accept: application/vnd.bugdrop.submission-capability.v1+json`
 - `X-BugDrop-Contract-Version: 1`
-- `X-BugDrop-SDK-Version: <installed @bugdrophq/bugdrop-server package version>`
+- `X-BugDrop-SDK-Version: <installed @bugdrophq/bugdrop package version>`
 
 Body:
 
@@ -235,7 +235,7 @@ The [V2 wire contract](contracts/opt-in-v2.md), [state and ownership contract](c
 assumptions against the cited runtime `8db5d879dd4ecde0109a9233e4c8cdfdde1412ab` and web
 `0c5ce62f85a88c61fa9605d54f7689f435194c04` baselines. Synthetic `opt-in*.v2.json`
 fixtures and `test/opt-in-*contract.test.ts` protect canonical vectors, bindings and field order.
-The SDK now also implements separate `@bugdrophq/bugdrop-server/opt-in` and `@bugdrophq/bugdrop/opt-in`
+The SDK also implements separate `@bugdrophq/bugdrop/server/opt-in` and `@bugdrophq/bugdrop/opt-in`
 entrypoints plus a same-origin reference backend and browser transport. Their local tests cover
 V2 credential derivation, request binding, pinned confirmation verification, browser package
 isolation, bounded transport and coexistence with the classic loader. These tests do not qualify
@@ -392,3 +392,17 @@ served by named localhost subdomains. Set `BUGDROP_PREVIOUS_BROWSER_TARBALL` and
 `BUGDROP_PREVIOUS_BROWSER_SHA256` to also test the installed historical SDK. The local
 candidate tests intercept the pinned URL and serve synthetic bytes. The hosted readback and
 release receipt come from the separate hosted qualification command.
+
+## SDK packaging and Widget parity
+
+The consolidated SDK keeps the versioned fixtures in `packages/contracts/fixtures`. The
+0.3.0 package layout leaves V1 and opt-in request fields, binding, response validation, and
+the default Widget URL as in 0.2.2. The normal SDK version header and opt-in version metadata
+identify the installed version. Existing opt-in catalog normalization applies to versions
+outside the configured catalog.
+
+The Widget parity suite pinned by SDK CI at `dfad63ae5a12449d12ae6c4d2373f60c6f754146`
+reads `packages/browser/package.json`, packs the declared workspace name, and compares the
+presentation declaration to the Widget's source before exercising both browser exports.
+The SDK release gate also uses the prior public SDK archive and compares both versions
+against their checksum-pinned Widget URLs.

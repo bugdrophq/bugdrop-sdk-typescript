@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { provenanceType, verifyProvenance } from '../../scripts/widget-release/npm-provenance.mjs';
 
 const root = new URL('../../', import.meta.url);
 const workflow = parse(await readFile(new URL('.github/workflows/npm-release.yml', root), 'utf8'));
@@ -32,6 +33,11 @@ test('only the protected main-branch publish job can get an npm identity', () =>
   assert.deepEqual(workflow.jobs.publish.permissions, { 'id-token': 'write' });
   assert.deepEqual(workflow.jobs['verify-public'].needs, ['prepare', 'publish']);
   assert.deepEqual(workflow.jobs['github-release'].needs, ['prepare', 'verify-public']);
+  assert.deepEqual(Object.keys(workflow.jobs.prepare.outputs), ['artifact_id', 'sdk_sha']);
+  assert.equal(workflow.jobs['verify-public']['timeout-minutes'], 25);
+  assert.equal(workflow.jobs['verify-public'].permissions, undefined);
+  assert.equal((JSON.stringify(workflow).match(/npm@11\.19\.1 publish/g) ?? []).length, 1);
+  assert.doesNotMatch(JSON.stringify(workflow), /bugdrophq-bugdrop-server/);
 });
 
 test('public workflow rejects duplicate and invalid versions before reading npm', () => {
@@ -69,4 +75,64 @@ test('prepare rejects a known conflicting tag before the publish job can run', (
     );
     assert.equal(run.status, expected, run.stderr);
   }
+});
+
+test('release provenance must bind the verified archive to the expected workflow, run and source', () => {
+  const expected = {
+    name: '@bugdrophq/bugdrop',
+    version: '0.3.0',
+    digest: 'ab'.repeat(64),
+    repository: 'bugdrophq/bugdrop-sdk-typescript',
+    commit: 'cd'.repeat(20),
+    runId: '123',
+  };
+  const source = `https://github.com/${expected.repository}`;
+  const statement = {
+    predicateType: provenanceType,
+    subject: [{ name: 'pkg:npm/%40bugdrophq/bugdrop@0.3.0', digest: { sha512: expected.digest } }],
+    predicate: {
+      buildDefinition: {
+        buildType: 'https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1',
+        externalParameters: {
+          workflow: {
+            repository: source,
+            path: '.github/workflows/npm-release.yml',
+            ref: 'refs/heads/main',
+          },
+        },
+        internalParameters: { github: { event_name: 'workflow_dispatch' } },
+        resolvedDependencies: [
+          {
+            uri: `git+${source}@refs/heads/main`,
+            digest: { gitCommit: expected.commit },
+          },
+        ],
+      },
+      runDetails: { metadata: { invocationId: `${source}/actions/runs/123/attempts/1` } },
+    },
+  };
+  const audit = (value) => ({
+    invalid: [],
+    missing: [],
+    verified: [
+      {
+        name: expected.name,
+        version: expected.version,
+        attestationBundles: [
+          {
+            predicateType: provenanceType,
+            bundle: {
+              dsseEnvelope: { payload: Buffer.from(JSON.stringify(value)).toString('base64') },
+            },
+          },
+        ],
+      },
+    ],
+  });
+  verifyProvenance(audit(statement), expected);
+  assert.throws(() => verifyProvenance(audit(statement), { ...expected, digest: '00'.repeat(64) }));
+  assert.throws(() => verifyProvenance(audit(statement), { ...expected, commit: '00'.repeat(20) }));
+  assert.throws(() => verifyProvenance(audit(statement), { ...expected, runId: '124' }));
+  statement.predicate.buildDefinition.externalParameters.workflow.path = '.github/workflows/ci.yml';
+  assert.throws(() => verifyProvenance(audit(statement), expected));
 });

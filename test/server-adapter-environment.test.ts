@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop/server/adapter';
 import { capability, options, request } from './helpers/adapter-fixture.js';
 
 // A supplied environment narrows authority by exact equality. Null authority

@@ -1,4 +1,4 @@
-# `@bugdrophq/bugdrop`
+# BugDrop TypeScript SDK
 
 Typed loader/controller for BugDrop's hosted widget. The package does not bundle or reimplement the
 widget.
@@ -66,10 +66,17 @@ widget's submission transport. P1/P3 backend integration and qualified V2 verifi
 and hosted-fallback rollout remain separate prerequisites. Loading this entrypoint
 alone does not establish usable V2 service support or authorize publication.
 
+## Server entry points
+
+The same package provides server-only entries for the [capability SDK](https://github.com/bugdrophq/bugdrop-sdk-typescript/blob/main/docs/server.md).
+Import `@bugdrophq/bugdrop/server` for V1 or `@bugdrophq/bugdrop/server/opt-in` for opt-in.
+See the [migration guide](https://github.com/bugdrophq/bugdrop-sdk-typescript/blob/main/docs/migrate-0.3.0.md)
+for previous package names.
+
 ## Managed capability adapters
 
-Use `createCapabilityHandler` from `@bugdrophq/bugdrop-server/adapter` for a Node20+ Web
-Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop-server/node`
+Use `createCapabilityHandler` from `@bugdrophq/bugdrop/server/adapter` for a Node20+ Web
+Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop/server/node`
 for native Node streams. Select explicit anonymous or customer-policy mode and enable
 with literal `true`. Both default to `/api/bugdrop-capability/v1/` and managed production
 admission. The browser exports `createAnonymousTokenProvider` and

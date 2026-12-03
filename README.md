@@ -1,17 +1,16 @@
 # BugDrop TypeScript SDK
 
-Official TypeScript packages for adding authenticated BugDrop feedback to an application. The SDK
+The official TypeScript SDK for adding authenticated BugDrop feedback to an application. The SDK
 is an additional installation method; BugDrop's direct script-tag installation remains supported.
 
 - `@bugdrophq/bugdrop` loads and controls the hosted BugDrop widget.
-- `@bugdrophq/bugdrop-server` exchanges a server-only Application credential for a short-lived submission
+- `@bugdrophq/bugdrop/server` exchanges a server-only Application credential for a short-lived submission
   capability after your application applies its own access controls.
 
 The SDK is in preview for approved integrations. The
-[private V1 beta bundle](docs/beta-consumer.md) provides pinned tarballs for invited testers.
+[private V1 beta bundle](docs/beta-consumer.md) provides a pinned archive for invited testers.
 Confirm hosted delivery readiness for the specific Application with your beta operator.
-Earlier private tarballs used `@bugdrop/browser` and `@bugdrop/server`. When upgrading those
-installations, update the two package names in both dependencies and imports.
+Use the [SDK migration guide](docs/migrate-0.3.0.md) to update dependencies and imports from earlier releases.
 
 ## Security model
 
@@ -28,7 +27,7 @@ fixture tests do not establish deployed service or hosted widget readiness.
 Do not accept repository, installation, labels, flow permissions, or origin overrides from the
 browser. Those values are resolved from the Application on BugDrop's servers.
 
-The packages default to BugDrop's versioned managed endpoints at `api.bugdrop.dev` and
+The SDK defaults to BugDrop's versioned managed endpoints at `api.bugdrop.dev` and
 `widget.bugdrop.dev`. Endpoint overrides exist only for explicit staging, local development,
 customer proxies, and future self-hosting; the SDK never falls back to the current public service.
 
@@ -51,7 +50,7 @@ other existing integrations can continue unchanged. See the linked manual migrat
 
 ## Development
 
-Repository development requires Node.js 20.19 or newer. The published server package targets
+Repository development requires Node.js 20.19 or newer. The published server entries target
 Node.js 20 or newer.
 
 ```sh
@@ -67,15 +66,15 @@ examples for details.
 
 ## Private V1 beta bundle
 
-Use the [portable consumer guide](docs/beta-consumer.md) to produce a commit-identified bundle of
-both packed packages, a relative-path lockfile, and TypeScript browser/server entrypoints using
+Use the [portable consumer guide](docs/beta-consumer.md) to produce a commit-identified bundle with
+one SDK archive, a relative-path lockfile, and TypeScript browser/server entry points using
 the existing V1 helpers. `npm run beta:bundle` requires clean committed source and performs no
 publication or deployment. Hosted fresh-user acceptance remains a separate operator-owned gate.
 
 ## Managed capability adapters
 
-Use `createCapabilityHandler` from `@bugdrophq/bugdrop-server/adapter` for a Node20+ Web
-Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop-server/node`
+Use `createCapabilityHandler` from `@bugdrophq/bugdrop/server/adapter` for a Node20+ Web
+Request/Response handler or `createNodeCapabilityHandler` from `@bugdrophq/bugdrop/server/node`
 for native Node streams. Select explicit anonymous or customer-policy mode and enable
 with literal `true`. Both default to `/api/bugdrop-capability/v1/` and managed production
 admission. The browser exports `createAnonymousTokenProvider` and

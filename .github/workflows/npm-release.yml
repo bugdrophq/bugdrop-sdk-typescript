@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Stable version in both SDK packages
+        description: Stable version in the SDK package
         required: true
         type: string
       previous_version:
@@ -37,7 +37,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   prepare:
-    name: Verify exact release archives
+    name: Verify the exact release archive
     runs-on: ubuntu-latest
     timeout-minutes: 12
     needs: ci
@@ -45,8 +45,7 @@ jobs:
       contents: read
     outputs:
       artifact_id: ${{ steps.artifact.outputs.artifact-id }}
-      browser_sha: ${{ steps.bundle.outputs.browser_sha }}
-      server_sha: ${{ steps.bundle.outputs.server_sha }}
+      sdk_sha: ${{ steps.bundle.outputs.sdk_sha }}
     env:
       VERSION: ${{ inputs.version }}
       PREVIOUS_VERSION: ${{ inputs.previous_version }}
@@ -80,23 +79,25 @@ jobs:
             echo "Release tag $tag already points to another object." >&2
             exit 1
           fi
-      - name: Build and qualify the packed browser and server SDK
+      - name: Build and qualify the packed SDK
         id: bundle
         shell: bash
         run: |
           umask 022
           npx --yes npm@11.19.1 run beta:bundle -- "$PWD/dist/npm-release"
           npx --yes npm@11.19.1 run beta:check -- "$PWD/dist/npm-release"
+          archive="$PWD/dist/npm-release/vendor/bugdrophq-bugdrop-$VERSION.tgz"
+          node scripts/verify-browser-boundary.mjs "$archive"
+          node scripts/integration.mjs --archive "$archive"
           npx playwright install --with-deps chromium
           node scripts/npm-release.mjs qualify "$VERSION" "$PREVIOUS_VERSION" \
             dist/npm-release "$WIDGET_SHA" "$PREVIOUS_WIDGET_SHA" > dist/npm-release/hosted-qualification.json
           (
             cd dist/npm-release/vendor
-            sha256sum "bugdrophq-bugdrop-$VERSION.tgz" "bugdrophq-bugdrop-server-$VERSION.tgz"
+            sha256sum "bugdrophq-bugdrop-$VERSION.tgz"
           ) > dist/npm-release/vendor/SHA256SUMS
           {
-            echo "browser_sha=$(jq -er --arg file "vendor/bugdrophq-bugdrop-$VERSION.tgz" '.sha256[$file]' dist/npm-release/provenance.json)"
-            echo "server_sha=$(jq -er --arg file "vendor/bugdrophq-bugdrop-server-$VERSION.tgz" '.sha256[$file]' dist/npm-release/provenance.json)"
+            echo "sdk_sha=$(jq -er --arg file "vendor/bugdrophq-bugdrop-$VERSION.tgz" '.sha256[$file]' dist/npm-release/provenance.json)"
           } >> "$GITHUB_OUTPUT"
           {
             echo "## SDK $VERSION"
@@ -105,7 +106,7 @@ jobs:
             echo
             echo "Hosted Widget: $WIDGET_SHA"
             echo
-            echo 'Archived package SHA-256 values'
+            echo 'SDK archive SHA-256'
             echo
             cat dist/npm-release/vendor/SHA256SUMS
           } >> "$GITHUB_STEP_SUMMARY"
@@ -133,8 +134,7 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
       PREVIOUS_VERSION: ${{ inputs.previous_version }}
-      BROWSER_SHA: ${{ needs.prepare.outputs.browser_sha }}
-      SERVER_SHA: ${{ needs.prepare.outputs.server_sha }}
+      SDK_SHA: ${{ needs.prepare.outputs.sdk_sha }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -146,112 +146,50 @@ jobs:
           node-version: 22.22.3
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Check both npm versions before publishing either archive
+      - name: Check npm state and publish the qualified archive
         shell: bash
         run: |
           cd release/vendor
-          browser="bugdrophq-bugdrop-$VERSION.tgz"
-          server="bugdrophq-bugdrop-server-$VERSION.tgz"
-          printf '%s  %s\n' "$BROWSER_SHA" "$browser" "$SERVER_SHA" "$server" | sha256sum --strict -c
-
-          pending=()
-          for package in bugdrop bugdrop-server; do
-            base="https://registry.npmjs.org/@bugdrophq"
-            archive="bugdrophq-$package-$VERSION.tgz"
-            latest="$(curl --fail --silent --show-error --max-time 20 -H 'Cache-Control: no-cache' \
-              "$base%2F$package" | jq -er '."dist-tags".latest')"
-            code="$(curl --silent --show-error --max-time 20 -H 'Cache-Control: no-cache' \
-              --output /dev/null --write-out '%{http_code}' "$base%2F$package/$VERSION")"
-            case "$code" in
-              404)
-                test "$latest" = "$PREVIOUS_VERSION"
-                pending+=("$archive")
-                ;;
-              200)
-                test "$latest" = "$VERSION"
-                curl --fail --silent --show-error --max-time 20 \
-                  "$base/$package/-/$package-$VERSION.tgz" | cmp - "$archive"
-                ;;
-              *)
-                echo "Could not reconcile @bugdrophq/$package@$VERSION (HTTP $code)." >&2
-                exit 1
-                ;;
-            esac
-          done
-
-          for archive in "${pending[@]}"; do
-            npx --yes npm@11.19.1 publish "./$archive" \
-              --registry=https://registry.npmjs.org --access public --tag latest --ignore-scripts
-          done
+          archive="bugdrophq-bugdrop-$VERSION.tgz"
+          printf '%s  %s\n' "$SDK_SHA" "$archive" | sha256sum --strict -c
+          base="https://registry.npmjs.org/@bugdrophq%2Fbugdrop"
+          latest="$(curl --fail --silent --show-error --max-time 20 -H 'Cache-Control: no-cache' \
+            "$base" | jq -er '."dist-tags".latest')"
+          test "$latest" = "$PREVIOUS_VERSION"
+          code="$(curl --silent --show-error --max-time 20 -H 'Cache-Control: no-cache' \
+            --output /dev/null --write-out '%{http_code}' "$base/$VERSION")"
+          if test "$code" != 404; then
+            echo "Expected an unused npm version (HTTP 404), got HTTP $code." >&2
+            exit 1
+          fi
+          npx --yes npm@11.19.1 publish "./$archive" \
+            --registry=https://registry.npmjs.org --access public --tag latest --ignore-scripts
 
   verify-public:
-    name: Verify both public npm installs
+    name: Verify the public npm install and provenance
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 25
     needs: [prepare, publish]
     env:
       VERSION: ${{ inputs.version }}
-      BROWSER_SHA: ${{ needs.prepare.outputs.browser_sha }}
-      SERVER_SHA: ${{ needs.prepare.outputs.server_sha }}
+      PREVIOUS_VERSION: ${{ inputs.previous_version }}
+      SDK_SHA: ${{ needs.prepare.outputs.sdk_sha }}
     steps:
+      - name: Fetch the exact public verifier source without credentials
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        shell: bash
+        run: |
+          git init --quiet verifier
+          git -C verifier -c credential.helper= fetch --quiet --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C verifier checkout --quiet --detach FETCH_HEAD
+          test "$(git -C verifier rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.22.3
           package-manager-cache: false
-      - name: Check public tarballs, tags, and every entry point
-        shell: bash
-        run: |
-          cd "$(mktemp -d)"
-          for package in bugdrop bugdrop-server; do
-            base="https://registry.npmjs.org/@bugdrophq"
-            latest=""
-            for attempt in 1 2 3 4 5; do
-              if latest="$(curl --fail --silent --show-error --max-time 10 -H 'Cache-Control: no-cache' \
-                  "$base%2F$package" | jq -er '."dist-tags".latest')" && test "$latest" = "$VERSION"; then
-                break
-              fi
-              if test "$attempt" != 5; then sleep 5; fi
-            done
-            test "$latest" = "$VERSION"
-            curl --fail --silent --show-error --max-time 20 --retry 3 \
-              "$base/$package/-/$package-$VERSION.tgz" --output "$package.tgz"
-          done
-          printf '%s  %s\n' "$BROWSER_SHA" bugdrop.tgz "$SERVER_SHA" bugdrop-server.tgz | sha256sum --strict -c
-          printf '{"private":true,"type":"module"}\n' > package.json
-          npm install --registry=https://registry.npmjs.org --save-exact --ignore-scripts --no-audit --no-fund \
-            "@bugdrophq/bugdrop@$VERSION" "@bugdrophq/bugdrop-server@$VERSION"
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import { createHash } from 'node:crypto';
-          import { readFileSync } from 'node:fs';
-          import { createRequire } from 'node:module';
-          const require = createRequire(import.meta.url);
-          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-          for (const name of ['bugdrop', 'bugdrop-server']) {
-            const { version, integrity } = lock.packages['node_modules/@bugdrophq/' + name];
-            assert.equal(version, process.env.VERSION);
-            const hash = createHash('sha512').update(readFileSync(name + '.tgz')).digest('base64');
-            assert.equal(integrity, 'sha512-' + hash);
-          }
-          for (const [path, expected] of Object.entries({
-            'bugdrop': 'BugDrop',
-            'bugdrop/opt-in': 'BugDropOptIn',
-            'bugdrop-server': 'BugDrop',
-            'bugdrop-server/opt-in': 'BugDropOptIn',
-            'bugdrop-server/adapter': 'createCapabilityHandler',
-            'bugdrop-server/node': 'createNodeCapabilityHandler',
-          })) {
-            const name = '@bugdrophq/' + path;
-            assert.ok((await import(name))[expected], name);
-            assert.ok(require(name)[expected], name);
-          }
-          JS
-          node --conditions=browser --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          for (const subpath of ['', '/opt-in', '/adapter', '/node']) {
-            await assert.rejects(import('@bugdrophq/bugdrop-server' + subpath), /cannot be imported into browser code/);
-          }
-          JS
+      - run: node verifier/scripts/verify-public-release.mjs "$VERSION" "$PREVIOUS_VERSION" "$SDK_SHA"
 
   github-release:
     name: Record the verified GitHub Release
@@ -290,9 +228,11 @@ jobs:
           assets=(
             release/vendor/SHA256SUMS
             "release/vendor/bugdrophq-bugdrop-$VERSION.tgz"
-            "release/vendor/bugdrophq-bugdrop-server-$VERSION.tgz"
             release/hosted-qualification.json
           )
+          expected_names="$(printf '%s\n' "${assets[@]##*/}" | jq -R . | jq -sc 'sort')"
+          jq -e --argjson expected "$expected_names" \
+            '( [.assets[].name] - $expected ) | length == 0' existing.json >/dev/null
           for asset in "${assets[@]}"; do
             name="${asset##*/}"
             existing="$(jq -r --arg name "$name" '.assets[]|select(.name==$name)|.digest' existing.json)"
@@ -304,6 +244,8 @@ jobs:
             fi
           done
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > uploaded.json
+          jq -e --argjson expected "$expected_names" \
+            '([.assets[].name] | sort) == $expected' uploaded.json >/dev/null
           for asset in "${assets[@]}"; do
             digest="$(jq -er --arg name "${asset##*/}" '.assets[]|select(.name==$name)|.digest' uploaded.json)"
             test "$digest" = "sha256:$(sha256sum "$asset" | cut -d' ' -f1)"

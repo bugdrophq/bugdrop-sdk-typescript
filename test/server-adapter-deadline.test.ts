@@ -1,6 +1,6 @@
 import * as authentication from '../packages/server/src/api-key.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCapabilityHandler } from '@bugdrophq/bugdrop-server/adapter';
+import { createCapabilityHandler } from '@bugdrophq/bugdrop/server/adapter';
 import { body, denied, options, request, upstream, capability } from './helpers/adapter-fixture.js';
 beforeEach(() => {
   vi.useFakeTimers();

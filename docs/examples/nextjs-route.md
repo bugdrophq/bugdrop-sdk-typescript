@@ -2,27 +2,25 @@
 
 Use this App Router integration with an existing application that already has a reporter-access
 policy. It connects the browser widget to the tested [V1 backend handler](../../examples/v1-backend/README.md).
-The packages are unpublished previews. This guide does not enable managed delivery or prove that a
-particular Application is ready to send.
+Verify the specific Application’s delivery readiness with your beta operator.
 
-## 1. Pin and install both packages
+## 1. Pin and install the SDK
 
 Use the commit-pinned [private SDK bundle](../beta-consumer.md) supplied by your beta operator.
 Verify its `provenance.json` against the independently supplied manifest and check the listed
-SHA-256 hashes. Use both tarballs and helper files from that one bundle. The manifest lists the
-actual filenames, which can change between revisions.
+SHA-256 hashes. Use the archive and helper files from that bundle. The manifest lists the
+versioned archive filename.
 
-From the root of your Next.js app, put the two verified tarballs in a new, empty
-`vendor/bugdrop/` directory. Install them from paths relative to that root:
+From the root of your Next.js app, put the verified archive in a new, empty
+`vendor/bugdrop/` directory. Install it from a path relative to that root:
 
 ```sh
-npm install ./vendor/bugdrop/bugdrophq-bugdrop-[0-9]*.tgz ./vendor/bugdrop/bugdrophq-bugdrop-server-[0-9]*.tgz
+npm install ./vendor/bugdrop/bugdrophq-bugdrop-[0-9]*.tgz
 ```
 
-Keep the two tarballs in the private build inputs alongside `package.json` and `package-lock.json`.
-The dependencies should resolve to `file:vendor/bugdrop/...` so that a clean checkout or remote
-builder can use `npm ci`. Record the verified source commit with those artifacts. Both packages
-include their compiled contract code.
+Keep the archive in the private build inputs alongside `package.json` and `package-lock.json`.
+The dependency should resolve to `file:vendor/bugdrop/...` so that a clean checkout or remote
+builder can use `npm ci`. Record the verified source commit with those artifacts. The archive includes its compiled contract code.
 
 Copy `src/handler.ts` and `src/transport.ts` from the bundle into `src/lib/bugdrop/` in your app.
 Keep `handler.ts` in the server import graph and import only `transport.ts` from browser code.

@@ -1,4 +1,4 @@
-import packageMetadata from '../package.json';
+import packageMetadata from '../../browser/package.json';
 import {
   BUGDROP_CAPABILITY_MEDIA_TYPE,
   BUGDROP_CONTRACT_VERSION,
@@ -240,7 +240,7 @@ function validateTimeout(value: number): number {
 
 function assertServerRuntime(): void {
   if (typeof globalThis === 'object' && 'window' in globalThis && 'document' in globalThis) {
-    throw new Error('@bugdrophq/bugdrop-server cannot be imported into browser code');
+    throw new Error('@bugdrophq/bugdrop/server cannot be imported into browser code');
   }
 }
 

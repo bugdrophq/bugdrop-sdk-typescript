@@ -1,16 +1,25 @@
 # Packed SDK integration
 
-`npm run test:integration` builds both packages, packs real npm tarballs, installs them offline
-into an isolated temporary consumer, and loads `@bugdrophq/bugdrop-server` through both ESM and CommonJS
-public exports. The browser consumer is bundled from `@bugdrophq/bugdrop` with the browser target
-and executed in a DOM environment. Package resolution must stay within the installed consumer's
-`node_modules` and built artifacts. Temporary files and listeners are cleaned up on failure.
-`knip.json` exempts the old `@bugdrop/server` name used by the frozen staging fixture.
+`npm run test:integration` builds and installs one SDK archive into an isolated consumer.
+It exercises all six public entries with ESM, CommonJS, and TypeScript (NodeNext ESM and
+CommonJS plus Bundler ESM). CI also loads the same exports from a packed install on the
+minimum supported runtime, Node.js 20.0.0. Browser declarations are checked without Node
+ambient types.
 
-These checks run in `npm run validate` and the required CI test job. The SDK-only HTTP fixture
-exercises the V1 exchange, origin rejection, metadata, response validation, redacted failures,
-and redirect refusal. It does not sign capabilities or simulate managed delivery. The browser
-controller double proves packaged loader/provider behavior, not hosted-widget compatibility.
+`npm run test:security` checks installed package contents and dependencies, then exercises
+the two browser entries and static and dynamic imports of all four server entries in
+production esbuild and Vite builds. The server imports reach only the rejecting browser entry.
+The checks inspect the actual bundle graph and output for private fields, credential markers,
+and Node dependencies.
+
+The SDK-only HTTP fixture exercises the V1 exchange, response validation, and redacted
+failures. Its packed loader invokes the browser token provider and packed backend for a
+successful exchange, then rejects a canonical but mismatched payload digest before any
+issuer call. The fixture uses synthetic capabilities. Hosted Widget compatibility is checked
+separately against the pinned Widget parity suite and release qualification.
+
+The `@bugdrop/server` exemption in `knip.json` covers a frozen staging pack with its own
+historical provenance.
 
 ## Authoritative local service
 

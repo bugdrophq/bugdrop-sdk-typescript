@@ -13,7 +13,7 @@ npm run beta:bundle -- /absolute/new/anonymous-bundle --anonymous
 npm run beta:check -- /absolute/new/anonymous-bundle
 ```
 
-The bundle contains the regular browser/server SDK packages, lockfile, provenance and four
+The bundle contains the SDK archive, lockfile, provenance and four
 integration files. Verify its provenance before installing. It is a private installable preview,
 not a published npm release; registry publication remains a separate approval step.
 

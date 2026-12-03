@@ -1,7 +1,7 @@
 import fixture from '../packages/contracts/fixtures/api-key-credential.v1.json';
 import bindingFixture from '../packages/contracts/fixtures/submission-binding.v1.json';
 import originFixture from '../packages/contracts/fixtures/origin.v1.json';
-import serverPackage from '../packages/server/package.json';
+import serverPackage from '../packages/browser/package.json';
 import { describe, expect, it, vi } from 'vitest';
 import { BugDrop, BugDropServerError } from '../packages/server/src/index.js';
 
@@ -15,7 +15,7 @@ const binding = {
   payloadDigest: bindingFixture.bound.payloadDigest,
 };
 
-describe('@bugdrophq/bugdrop-server', () => {
+describe('@bugdrophq/bugdrop/server', () => {
   it('calls the Fetch API without binding the SDK instance as its receiver', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(function (this: unknown) {
       expect(this).toBeUndefined();
@@ -158,7 +158,7 @@ describe('@bugdrophq/bugdrop-server', () => {
   });
 });
 
-describe('@bugdrophq/bugdrop-server input validation', () => {
+describe('@bugdrophq/bugdrop/server input validation', () => {
   it.each([undefined, '', 'short', ` ${fixture.apiKey}`])(
     'rejects invalid API key %s',
     (apiKey) => {
