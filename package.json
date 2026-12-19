@@ -29,7 +29,9 @@
     "knip:production": "knip --production",
     "knip:all": "npm run knip && npm run knip:production",
     "lint": "eslint .",
+    "lint:staged": "lint-staged",
     "pack:check": "npm pack --dry-run -w @bugdrophq/bugdrop",
+    "prepare": "node scripts/install-git-hooks.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:security": "npm run build && node scripts/verify-browser-boundary.mjs",
@@ -51,6 +53,13 @@
     "test:widget-release:packed": "node --test test/widget-release/*.test.mjs",
     "qualify:widget-release": "node scripts/qualify-widget-release.mjs"
   },
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,jsonc,md,yaml,yml,html,css}": "prettier --write"
+  },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.62.1",
@@ -61,6 +70,7 @@
     "globals": "17.12.0",
     "jsdom": "29.0.1",
     "knip": "6.44.1",
+    "lint-staged": "16.4.0",
     "prettier": "3.9.10",
     "tsup": "8.5.1",
     "typescript": "5.7.2",

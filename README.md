@@ -58,6 +58,23 @@ npm ci
 npm run validate
 ```
 
+In a fresh clone, `npm ci` sets the repository's Git hook path to `.githooks`.
+Run `npm run prepare` to retry setup after installing with scripts disabled.
+Check the active path with `git config --show-origin --get core.hooksPath`.
+
+- Before commit, `npm run lint:staged` applies ESLint fixes and Prettier to staged
+  JavaScript and TypeScript, and formats staged data, markup and documentation.
+  Review any fixes and restage manual corrections if a check fails.
+- Before push, `npm run typecheck`, `npm test` and `npm run knip:all` check your
+  working tree. Run `npm run knip` or `npm run knip:production` to isolate a failure.
+  CI checks the pushed revision independently.
+
+Setup skips CI, missing Git, existing hooks, custom hook paths and repositories
+with linked worktrees. Local Git settings are shared across worktrees. To keep your
+existing setup, call `sh .githooks/pre-commit` and `sh .githooks/pre-push` from
+the corresponding hooks in SDK checkouts and propagate failures. To undo automatic
+setup, run `git config --local --unset core.hooksPath` only if this installer set it.
+
 Local commands do not publish packages. The [SDK release workflow](docs/npm-release.md) requires
 explicit approval before npm Trusted Publishing can run. See [architecture](docs/architecture.md),
 [protocol](docs/protocol.md), [security contract](docs/security.md), and the
