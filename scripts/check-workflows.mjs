@@ -5,8 +5,8 @@ import { parseDocument } from 'yaml';
 const workflowsDirectory = resolve(import.meta.dirname, '../.github/workflows');
 const workflowNames = (await readdir(workflowsDirectory)).filter((name) => /\.ya?ml$/.test(name));
 
-if (workflowNames.length === 0) {
-  throw new Error('No GitHub Actions workflows found');
+if (!workflowNames.includes('ci.yml')) {
+  throw new Error('Missing required workflow ci.yml');
 }
 
 for (const workflowName of workflowNames) {
@@ -25,11 +25,23 @@ for (const workflowName of workflowNames) {
     throw new Error(`${workflowName} must deny permissions by default with "permissions: {}"`);
   }
 
-  if (
-    workflowName === 'ci.yml' &&
-    (!workflow.on?.pull_request || !Object.hasOwn(workflow.on, 'merge_group'))
-  ) {
-    throw new Error('ci.yml must run for pull requests and merge queue groups');
+  if (workflowName === 'ci.yml') {
+    const triggers = workflow.on ?? {};
+    for (const event of ['pull_request', 'merge_group', 'workflow_call', 'push']) {
+      if (!Object.hasOwn(triggers, event)) {
+        throw new Error(`ci.yml must include the ${event} trigger`);
+      }
+    }
+
+    // Require an explicit main branch and reject exclusions that could override it.
+    const branches = triggers.push?.branches;
+    if (
+      !Array.isArray(branches) ||
+      !branches.includes('main') ||
+      branches.some((branch) => typeof branch !== 'string' || branch.startsWith('!'))
+    ) {
+      throw new Error('ci.yml must include main in push branches without negative patterns');
+    }
   }
 
   for (const match of contents.matchAll(/^\s*uses:\s*([^\s#]+)@([^\s#]+)/gm)) {
