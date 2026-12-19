@@ -21,11 +21,11 @@
         "examples/anonymous-consumer/browser.ts",
         "test/heartbeat/*.test.mjs",
         "test/widget-release/*.test.mjs",
-        "packages/server/src/index.ts",
-        "packages/server/src/browser.ts",
-        "packages/server/src/opt-in.ts",
-        "packages/server/src/adapter.ts",
-        "packages/server/src/node.ts"
+        "packages/server/src/index.ts!",
+        "packages/server/src/browser.ts!",
+        "packages/server/src/opt-in.ts!",
+        "packages/server/src/adapter.ts!",
+        "packages/server/src/node.ts!"
       ],
       "project": [
         "scripts/**/*.mjs",
@@ -39,16 +39,13 @@
         "examples/anonymous-consumer/*.ts",
         "test/heartbeat/**/*.mjs",
         "test/widget-release/**/*.mjs",
-        "packages/server/src/**/*.ts"
+        "packages/server/src/**/*.ts!"
       ]
     },
     "packages/browser": {
-      "entry": ["src/index.ts", "src/opt-in.ts"],
-      "project": ["src/**/*.ts"]
+      "entry": ["src/index.ts!", "src/opt-in.ts!"],
+      "project": ["src/**/*.ts!"]
     },
-    "packages/contracts": {
-      "entry": ["src/index.ts"],
-      "project": ["src/**/*.ts"]
-    }
+    "packages/contracts": { "entry": ["src/index.ts!"], "project": ["src/**/*.ts!"] }
   }
 }
