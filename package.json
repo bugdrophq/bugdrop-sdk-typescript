@@ -15,7 +15,7 @@
   ],
   "overrides": {
     "esbuild": "0.28.2",
-    "minimatch@10": "11.0.8"
+    "minimatch@10": "11.0.10"
   },
   "scripts": {
     "audit": "npm audit --audit-level=moderate",
@@ -63,7 +63,7 @@
     "tsup": "8.5.1",
     "typescript": "5.7.2",
     "typescript-eslint": "8.72.1",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "4.1.12",
     "yaml": "2.9.1"
   }
