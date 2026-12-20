@@ -8,12 +8,12 @@ import {
   readdirSync,
   realpathSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { join, normalize } from 'node:path';
 
 const hooks = ['pre-commit', 'pre-push'];
 const tools = ['eslint', 'prettier', 'lint-staged', 'knip', 'typescript', 'vitest'];
 
-function git(cwd, args, allowMissing = false) {
+export function git(cwd, args, allowMissing = false) {
   const result = spawnSync('git', ['--no-optional-locks', ...args], { cwd, encoding: 'utf8' });
   if (result.error) throw result.error;
   if (allowMissing && result.status === 1 && !result.stderr) return undefined;
@@ -29,7 +29,7 @@ function parseTree(record) {
     })
   );
   return {
-    root: fields.get('worktree'),
+    root: normalize(fields.get('worktree')),
     head: fields.get('HEAD'),
     branch: fields.get('branch')?.replace(/^refs\/heads\//, ''),
     skip: ['bare', 'prunable', 'locked', 'detached'].find((key) => fields.has(key)),
