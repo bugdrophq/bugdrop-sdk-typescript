@@ -33,7 +33,9 @@ export function createRepo() {
     for (const name of ['typescript', 'vitest', 'knip', 'lint-staged', 'prettier', 'eslint']) {
       const bin = name === 'typescript' ? 'tsc' : name;
       const file = join(modules, '.bin', process.platform === 'win32' ? bin + '.cmd' : bin);
-      writeFileSync(file, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+      writeFileSync(file, process.platform === 'win32' ? '@exit /b 0\r\n' : '#!/bin/sh\nexit 0\n', {
+        mode: 0o755,
+      });
       mkdirSync(join(modules, name));
       copyFileSync(join('node_modules', name, 'package.json'), join(modules, name, 'package.json'));
     }
@@ -64,6 +66,7 @@ export function createRepo() {
   }
 
   git(sandbox, 'init', '-q', '-b', 'primary', root);
+  git(root, 'config', 'core.autocrlf', 'false');
   git(root, 'config', 'user.name', 'SDK Test');
   git(root, 'config', 'user.email', 'test@example.invalid');
   git(root, 'config', 'extensions.worktreeConfig', 'true');
@@ -84,6 +87,7 @@ export function createRepo() {
   }
   copyFileSync('package.json', join(root, 'package.json'));
   git(root, 'add', '-f', 'package.json', '.githooks', 'scripts');
+  git(root, 'update-index', '--chmod=+x', '.githooks/pre-commit', '.githooks/pre-push');
   git(root, 'commit', '-qm', 'fixture');
   tools(root);
   return {

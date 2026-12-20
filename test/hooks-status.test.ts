@@ -58,6 +58,7 @@ it('distinguishes missing or changed hooks, stale tools and missing scripts', ()
   writeFileSync(file, 'exit 1');
   expect(status()).toContain('modified .githooks/pre-push');
   chmodSync(file, 0o644);
+  git(root, 'update-index', '--chmod=-x', '.githooks/pre-push');
   expect(status()).toContain('missing tracked executable');
   rmSync(join(root, '.githooks'), { recursive: true });
   expect(status()).toContain('needs-update');

@@ -20,8 +20,13 @@ it('preserves partial staging and blocks a real push until tests pass', () => {
     // of the outer Vitest process and its own Git fixtures.
     for (const tool of ['lint-staged', 'eslint', 'prettier']) {
       const bin = join(cwd, 'node_modules/.bin', tool);
-      rmSync(bin);
-      symlinkSync(resolve('node_modules/.bin', tool), bin);
+      const installed = resolve('node_modules/.bin', tool);
+      if (process.platform === 'win32') {
+        writeFileSync(bin + '.cmd', '@call "' + installed + '.cmd" %*\r\n');
+      } else {
+        rmSync(bin);
+        symlinkSync(installed, bin);
+      }
     }
     writeFileSync(
       join(cwd, 'eslint.config.mjs'),

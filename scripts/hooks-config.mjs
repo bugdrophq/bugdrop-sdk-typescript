@@ -45,7 +45,7 @@ function locations() {
     throw new Error('Cannot match this Git directory literally');
   }
   const config = join(dir, 'config.worktree');
-  const file = join(dir, 'bugdrop-hooks.config');
+  const file = pattern + '/bugdrop-hooks.config';
   for (const path of [config, file]) {
     const stat = lstatSync(path, { throwIfNoEntry: false });
     if (stat && (!stat.isFile() || stat.nlink !== 1)) {
