@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const hooks = ['pre-commit', 'pre-push'];
 const tools = ['eslint', 'prettier', 'lint-staged', 'knip', 'typescript', 'vitest'];
 
-function git(cwd, args, allowMissing = false) {
+export function git(cwd, args, allowMissing = false) {
   const result = spawnSync('git', ['--no-optional-locks', ...args], { cwd, encoding: 'utf8' });
   if (result.error) throw result.error;
   if (allowMissing && result.status === 1 && !result.stderr) return undefined;

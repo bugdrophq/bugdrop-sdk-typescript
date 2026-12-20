@@ -91,6 +91,36 @@ local. It can contain private paths.
 This command reads Git metadata, hook files and package information. It does
 not execute hooks, install tools or modify configuration.
 
+### Opt in to hooks in one worktree
+
+In a trusted, branch-based checkout with dependencies installed, check
+`git config --local --bool --get extensions.worktreeConfig`. If it is already
+`true` and status reports `ready`, run these commands from the selected worktree.
+
+```sh
+npm run hooks:enable -- --dry-run
+npm run hooks:enable
+npm run hooks:status
+```
+
+The command adds a conditional include to that checkout's Git metadata.
+It matches the exact Git directory so a new sibling that copies the setting
+does not activate the hooks. The shared repository config stays unchanged.
+If worktree configuration is disabled, consult the repository owner before
+changing it. The commands never turn it on. Existing custom paths, including
+shared settings from single-clone setup, remain under your control.
+
+Use `npm run hooks:disable` to remove only this opt-in. Disable before moving
+the repository or switching to a branch without this tooling. Git settings
+follow the worktree across branch switches, while `.githooks` comes from
+the checked-out branch. Recheck status after switching or moving.
+
+If setup reports a conflict, inspect `git config --show-origin --show-scope
+--get-all core.hooksPath` and `git rev-parse --absolute-git-dir`. Inspect
+`config.worktree` and `bugdrop-hooks.config` in that directory for a changed
+include or a stale path. Preserve custom edits. Restore the original managed
+settings before retrying disable, or integrate the hooks manually as above.
+
 ### Dependency audits
 
 `npm run audit` checks the root workspace and `examples/hosted-fixture` from

@@ -22,7 +22,7 @@ export function createRepo() {
     CI: '',
   };
   function git(cwd: string, ...args: string[]) {
-    return execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
+    return execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim();
   }
   function run(cwd: string, ...args: string[]) {
     return spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8' });
@@ -73,8 +73,17 @@ export function createRepo() {
     copyFileSync(join('.githooks', name), path);
     chmodSync(path, 0o755);
   }
+  mkdirSync(join(root, 'scripts/hooks'), { recursive: true });
+  for (const file of [
+    'hooks-config.mjs',
+    'hooks/status.mjs',
+    'hooks-status.mjs',
+    'install-git-hooks.mjs',
+  ]) {
+    copyFileSync(join('scripts', file), join(root, 'scripts', file));
+  }
   copyFileSync('package.json', join(root, 'package.json'));
-  git(root, 'add', '-f', 'package.json', '.githooks');
+  git(root, 'add', '-f', 'package.json', '.githooks', 'scripts');
   git(root, 'commit', '-qm', 'fixture');
   tools(root);
   return {
