@@ -75,6 +75,20 @@ existing setup, call `sh .githooks/pre-commit` and `sh .githooks/pre-push` from
 the corresponding hooks in SDK checkouts and propagate failures. To undo automatic
 setup, run `git config --local --unset core.hooksPath` only if this installer set it.
 
+### Dependency audits
+
+`npm run audit` checks the root workspace and `examples/hosted-fixture` from
+their lockfiles, including development dependencies. It runs inside
+`npm run check` and `npm run validate` and needs a Git checkout and registry
+access. No separate fixture install is required. Low findings are reported.
+Moderate or higher findings and incomplete audits fail the check.
+
+When adding an independent npm project, commit its manifest and lockfile,
+register its repository-relative lockfile path in `scripts/audit-lockfiles.mjs`,
+and extend the test inventory in `test/audit-lockfiles.test.ts`. Each project
+must use a single version 2 or 3 package lock or shrinkwrap. Run `npm audit` in the affected
+directory to inspect findings.
+
 Local commands do not publish packages. The [SDK release workflow](docs/npm-release.md) requires
 explicit approval before npm Trusted Publishing can run. See [architecture](docs/architecture.md),
 [protocol](docs/protocol.md), [security contract](docs/security.md), and the

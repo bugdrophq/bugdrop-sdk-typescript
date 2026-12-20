@@ -18,7 +18,7 @@
     "minimatch@10": "11.0.10"
   },
   "scripts": {
-    "audit": "npm audit --audit-level=moderate",
+    "audit": "node scripts/audit-lockfiles.mjs",
     "build": "npm run build -w @bugdrop/contracts && npm run build -w @bugdrophq/bugdrop",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run knip:all && npm run audit && npm run check:workflows",
     "check:workflows": "node scripts/check-workflows.mjs",
