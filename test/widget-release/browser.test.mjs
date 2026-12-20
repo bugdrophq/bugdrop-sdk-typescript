@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
@@ -14,6 +13,7 @@ import {
   qualifyPackedBrowser,
   qualifyReleaseCandidate,
 } from '../../scripts/widget-release/browser.mjs';
+import { launchChromium } from './chromium.mjs';
 import { stableWidgetAlias } from '../../scripts/widget-release/receipt.mjs';
 
 const api = `
@@ -112,12 +112,7 @@ test('installed Chromium consumer qualifies pinned bytes and rejects substitutio
   t.after(() => new Promise((done) => server.close(done)));
   const origin = `http://widget-qualification.localhost:${server.address().port}`;
   const pin = { url: origin + pinPath, sha256: approvedDigest };
-  const playwrightRoot = process.env.BUGDROP_WIDGET_RELEASE_PLAYWRIGHT_ROOT;
-  const { chromium } = playwrightRoot
-    ? createRequire(resolve(playwrightRoot, 'package.json'))('@playwright/test')
-    : await import('@playwright/test');
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
+  const browser = await launchChromium(t);
 
   const preflight = await qualifyReleaseCandidate(browser, current, pin, {
     preflightOverride: true,
