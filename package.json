@@ -51,7 +51,8 @@
     "test:heartbeat:unit": "node --test test/heartbeat/*.test.mjs",
     "test:widget-release": "npm run build && npm run test:widget-release:packed",
     "test:widget-release:packed": "node --test test/widget-release/*.test.mjs",
-    "qualify:widget-release": "node scripts/qualify-widget-release.mjs"
+    "qualify:widget-release": "node scripts/qualify-widget-release.mjs",
+    "hooks:status": "node scripts/hooks-status.mjs"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts}": [
