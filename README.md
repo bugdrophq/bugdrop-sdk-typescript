@@ -75,6 +75,22 @@ existing setup, call `sh .githooks/pre-commit` and `sh .githooks/pre-push` from
 the corresponding hooks in SDK checkouts and propagate failures. To undo automatic
 setup, run `git config --local --unset core.hooksPath` only if this installer set it.
 
+### Hook status
+
+Run `npm run hooks:status` in the current checkout or `npm run hooks:status -- --all`
+to include every registered worktree. The report shows the branch or detached
+state, commit, checkout path and effective hook path and scope. Keep this output
+local. It can contain private paths.
+
+- `enabled` means Git points to the SDK hooks and their prerequisites are present.
+- `ready` means the checkout has the hooks and tools with worktree config enabled.
+- `needs-update` or `broken` identifies missing or changed prerequisites. Check the
+  branch and dependency versions before installing or changing anything.
+- `user-managed` and `skipped` identify custom hooks or an ineligible checkout.
+
+This command reads Git metadata, hook files and package information. It does
+not execute hooks, install tools or modify configuration.
+
 ### Dependency audits
 
 `npm run audit` checks the root workspace and `examples/hosted-fixture` from
