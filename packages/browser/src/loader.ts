@@ -1,3 +1,9 @@
+import type {
+  ManagedWidgetAPI as HostedWidgetApi,
+  SessionProvider,
+} from './widget-rich.generated.js';
+import { BugDropController } from './controller.js';
+export { BugDropController };
 import { version as SDK_VERSION } from '../package.json';
 import { validateServiceUrl } from './widget-url.js';
 import {
@@ -33,22 +39,14 @@ export interface BugDropBrowserOptions {
   position?: BugDropPosition;
   button?: boolean;
   presentation?: BugDropPresentation;
-}
-
-interface HostedWidgetApi {
-  open(): void;
-  close(): void;
-  hide(): void;
-  show(): void;
-  isOpen(): boolean;
-  isButtonVisible(): boolean;
-  setTheme(mode: BugDropTheme): void;
+  richReports?: { sessionProvider: SessionProvider };
 }
 
 // Keep loader internals local: applications may declare their own direct-widget API.
 function widgetWindow() {
   return window as unknown as {
     BugDrop?: unknown;
+    [key: `__bugdropSdkSession_${string}`]: SessionProvider | undefined;
     [key: `__bugdropSdkTokenProvider_${string}`]:
       ((binding: SubmissionBinding) => Promise<string>) | undefined;
   };
@@ -61,50 +59,14 @@ let activeMode: 'classic' | 'opt-in' | undefined;
 let activePresentation: string | undefined;
 let initializing = false;
 
-export class BugDropController {
-  readonly ready: Promise<void>;
-  readonly #apiPromise: Promise<HostedWidgetApi>;
-
-  constructor(apiPromise: Promise<HostedWidgetApi>) {
-    this.#apiPromise = apiPromise;
-    this.ready = apiPromise.then(() => undefined);
-  }
-
-  async open(): Promise<void> {
-    (await this.#apiPromise).open();
-  }
-
-  async close(): Promise<void> {
-    (await this.#apiPromise).close();
-  }
-
-  async hide(): Promise<void> {
-    (await this.#apiPromise).hide();
-  }
-
-  async show(): Promise<void> {
-    (await this.#apiPromise).show();
-  }
-
-  async isOpen(): Promise<boolean> {
-    return (await this.#apiPromise).isOpen();
-  }
-
-  async isButtonVisible(): Promise<boolean> {
-    return (await this.#apiPromise).isButtonVisible();
-  }
-
-  async setTheme(mode: BugDropTheme): Promise<void> {
-    (await this.#apiPromise).setTheme(mode);
-  }
-}
-
+let activeSession: SessionProvider | undefined;
 export function initialize(
   options: BugDropBrowserOptions,
   mode: 'classic' | 'opt-in'
 ): BugDropController {
   assertBrowserRuntime();
   validateOptions(options);
+  const session = options.richReports?.sessionProvider;
   const presentation = serializePresentation(options.presentation);
   if (initializing) throw new Error('BugDrop is already initializing');
   if (activeMode && activeMode !== mode) {
@@ -117,6 +79,8 @@ export function initialize(
     if (activePresentation !== presentation) {
       throw new Error('BugDrop is already initialized with different presentation configuration');
     }
+    if (activeSession !== session)
+      throw new Error('BugDrop already initialized with a different report session');
     return activeController;
   }
   if (
@@ -132,25 +96,28 @@ export function initialize(
   let apiPromise: Promise<HostedWidgetApi>;
   initializing = true;
   try {
-    apiPromise = loadHostedWidget(options, presentation);
+    apiPromise = loadHostedWidget(options, presentation, session);
   } finally {
     initializing = false;
   }
   activeMode = mode;
-  activeController = new BugDropController(apiPromise);
+  activeController = new BugDropController(apiPromise, !!session);
+  activeSession = session;
   activeApplicationId = options.applicationId;
   activePresentation = presentation;
   void apiPromise.catch(() => {
     activeController = undefined;
     activeApplicationId = undefined;
     activeMode = undefined;
+    activeSession = undefined;
     activePresentation = undefined;
   });
   return activeController;
 }
 function loadHostedWidget(
   options: BugDropBrowserOptions,
-  presentation?: string
+  presentation?: string,
+  session?: SessionProvider
 ): Promise<HostedWidgetApi> {
   const providerName = `__bugdropSdkTokenProvider_${Date.now()}_${++providerSequence}` as const;
   const script = document.createElement('script');
@@ -158,10 +125,16 @@ function loadHostedWidget(
   const timeoutMs = options.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS;
 
   let providerActive = true;
+  let richAccepted = false;
+  const sessionName = `__bugdropSdkSession_${providerSequence}` as const;
+  if (session) {
+    script.dataset.sessionProvider = sessionName;
+    widgetWindow()[sessionName] = () => (providerActive && richAccepted ? session() : null);
+  }
   widgetWindow()[providerName] = async (binding: SubmissionBinding) => {
     let capability: SubmissionCapability;
     try {
-      if (!providerActive) throw new Error();
+      if (!providerActive || (session && !richAccepted)) throw new Error();
       const parsedBinding = parseSubmissionBinding(binding);
       capability = parseUsableSubmissionCapability(await options.tokenProvider(parsedBinding));
       if (!providerActive) throw new Error();
@@ -175,7 +148,7 @@ function loadHostedWidget(
   script.src = widgetUrl;
   script.dataset.applicationId = options.applicationId;
   script.dataset.authTokenProvider = providerName;
-  script.dataset.contractVersion = String(BUGDROP_CONTRACT_VERSION);
+  script.dataset.contractVersion = session ? '2' : String(BUGDROP_CONTRACT_VERSION);
   script.dataset.sdkVersion = SDK_VERSION;
   if (options.theme) script.dataset.theme = options.theme;
   if (options.position) script.dataset.position = options.position;
@@ -192,6 +165,7 @@ function loadHostedWidget(
 
     const cleanupListeners = () => {
       window.clearTimeout(timeout);
+      script.removeEventListener('bugdrop:rich-ready', onRichReady);
       window.removeEventListener('bugdrop:ready', onReady);
       script.removeEventListener(PRESENTATION_READY_EVENT, onPresentationReady);
       script.removeEventListener('error', onError);
@@ -204,6 +178,7 @@ function loadHostedWidget(
       cleanupListeners();
       providerActive = false;
       delete widgetWindow()[providerName];
+      if (session) delete widgetWindow()[sessionName];
       script.remove();
       reject(new Error(message));
     };
@@ -211,6 +186,16 @@ function loadHostedWidget(
     const finish = () => {
       if (settled) return;
       const api = widgetWindow().BugDrop;
+      if (
+        session &&
+        (!richAccepted ||
+          !api ||
+          typeof Reflect.get(Object(api), 'registerFlow') !== 'function' ||
+          typeof Reflect.get(Object(api), 'registerVariant') !== 'function')
+      ) {
+        fail('The hosted BugDrop widget does not support rich reports');
+        return;
+      }
       if (!isHostedWidgetApi(api)) {
         fail('The hosted BugDrop widget did not expose a compatible API');
         return;
@@ -225,6 +210,9 @@ function loadHostedWidget(
       if (presentation !== undefined)
         presentationAccepted = acceptPresentationEvent(event, script, presentation);
     };
+    const onRichReady = (event: Event) => {
+      if (session && acceptPresentationEvent(event, script, 'rich-v1')) richAccepted = true;
+    };
     const onReady = () => {
       if (document.currentScript === script && (presentation === undefined || presentationAccepted))
         finish();
@@ -237,6 +225,7 @@ function loadHostedWidget(
     };
 
     window.addEventListener('bugdrop:ready', onReady);
+    if (session) script.addEventListener('bugdrop:rich-ready', onRichReady);
     if (presentation !== undefined)
       script.addEventListener(PRESENTATION_READY_EVENT, onPresentationReady);
     script.addEventListener('error', onError, { once: true });
@@ -272,7 +261,18 @@ function validateOptions(options: BugDropBrowserOptions): void {
   if (options.button !== undefined && typeof options.button !== 'boolean') {
     throw new TypeError('button must be a boolean');
   }
+  if (options.richReports !== undefined) {
+    if (
+      typeof options.richReports?.sessionProvider !== 'function' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        options.applicationId
+      )
+    )
+      throw new TypeError('Rich reports require an Application UUID and a session provider');
+    assertOnlyKeys(options.richReports, ['sessionProvider']);
+  }
   assertOnlyKeys(options, [
+    'richReports',
     'applicationId',
     'tokenProvider',
     'widgetUrl',

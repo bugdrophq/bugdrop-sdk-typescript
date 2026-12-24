@@ -1,0 +1,58 @@
+name: Verify manual Widget selection
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact published Widget version
+        type: string
+        required: true
+      digest:
+        description: Released and hosted Widget SHA-256
+        type: string
+        required: true
+      previous_pin:
+        description: Expected old SDK pin
+        type: string
+        required: true
+      sdk_base:
+        description: Exact SDK main commit
+        type: string
+        required: true
+      prepare_patch:
+        description: Request a patch with separate protected approval
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: manual-widget-selection
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'bugdrophq/bugdrop-sdk-typescript' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.22.3
+          package-manager-cache: false
+      - run: node scripts/select-widget.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIDGET_VERSION: ${{ inputs.version }}
+          WIDGET_DIGEST: ${{ inputs.digest }}
+          PREVIOUS_PIN: ${{ inputs.previous_pin }}
+          SDK_BASE: ${{ inputs.sdk_base }}
+          PREPARE_PATCH: ${{ inputs.prepare_patch }}
+      - if: inputs.prepare_patch
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-selection
+          path: selection.patch
+          if-no-files-found: error

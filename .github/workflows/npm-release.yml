@@ -18,6 +18,10 @@ on:
       previous_widget_sha256:
         description: Previous Widget SHA-256 if the pin changed
         type: string
+      qualification:
+        description: Compact signed qualification for adoption or delivery changes
+        type: string
+        required: false
       publish:
         description: Request protected publication after verification
         type: boolean
@@ -146,7 +150,18 @@ jobs:
           node-version: 22.22.3
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
+      - name: Read the exact public verifier without checkout credentials
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          git init --quiet verifier
+          git -C verifier -c credential.helper= fetch --quiet --no-tags \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C verifier checkout --quiet --detach FETCH_HEAD
+          test "$(git -C verifier rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Check npm state and publish the qualified archive
+        env:
+          QUALIFICATION: ${{ inputs.qualification }}
         shell: bash
         run: |
           cd release/vendor
@@ -162,6 +177,7 @@ jobs:
             echo "Expected an unused npm version (HTTP 404), got HTTP $code." >&2
             exit 1
           fi
+          (cd ../../verifier && node scripts/release-gate.mjs ../release/hosted-qualification.json "../release/vendor/$archive")
           npx --yes npm@11.19.1 publish "./$archive" \
             --registry=https://registry.npmjs.org --access public --tag latest --ignore-scripts
 

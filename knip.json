@@ -15,6 +15,8 @@
         "examples/v1-backend/loopback-server.ts",
         "examples/v1-backend/loopback-browser.ts",
         "examples/hosted-fixture/worker.ts",
+        "examples/hosted-fixture/candidate.ts",
+        "examples/hosted-fixture/candidate-client.ts",
         "examples/beta-consumer/browser.ts",
         "examples/beta-consumer/server.ts",
         "examples/anonymous-consumer/server.ts",

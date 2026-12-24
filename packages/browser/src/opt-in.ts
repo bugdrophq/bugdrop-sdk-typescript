@@ -24,6 +24,7 @@ const allowedKeys = [
   'position',
   'button',
   'presentation',
+  'richReports',
 ];
 
 export class BugDropOptIn {
@@ -62,3 +63,5 @@ export class BugDropOptIn {
     );
   }
 }
+
+export type * from './widget-rich.generated.js';

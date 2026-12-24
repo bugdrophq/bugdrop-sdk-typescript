@@ -20,3 +20,5 @@ export {
   createCustomerPolicyTokenProvider,
   type TokenProviderOptions,
 } from './token-provider.js';
+
+export type * from './widget-rich.generated.js';
