@@ -255,3 +255,32 @@ test('manual selection requires an actual immutable response directive', async (
     verifyHostHeaders(new Headers({ 'cache-control': 'immutable', 'content-type': 'text/html' }))
   );
 });
+
+test('CI builds the release fixture before managed tests populate the Widget checkout', async () => {
+  const { jobs } = parse(await readFile('.github/workflows/ci.yml', 'utf8'));
+  const commands = jobs.test.steps.flatMap((step) =>
+    (step.run ?? '')
+      .split('\n')
+      .map((command) => ({ directory: step['working-directory'], command: command.trim() }))
+  );
+  const managed = commands.findIndex(({ command }) => command === 'npm run test:widget:managed');
+  assert.ok(managed >= 0, 'Missing managed suite');
+  const checkout = commands[managed].directory;
+  assert.equal(checkout, '.widget-parity');
+  const install = commands.findIndex(
+    ({ command, directory }) => directory === checkout && command.startsWith('npm ci ')
+  );
+  const release = commands.findIndex(({ command }) =>
+    command.includes('node scripts/build-widget.js --mode release')
+  );
+  assert.ok(
+    install >= 0 && install < release && release < managed,
+    'Build release bytes after locked install and before development outputs'
+  );
+  const paired = commands.findIndex(
+    ({ command }) =>
+      command.startsWith('node scripts/paired-sdk.mjs ') &&
+      command.includes('$RUNNER_TEMP/widget-release/widget.js')
+  );
+  assert.ok(managed < paired, 'Run the paired suite on those isolated bytes');
+});

@@ -104,15 +104,16 @@ jobs:
           BUGDROP_MANAGED_SDK_ROOT: ${{ github.workspace }}
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          # The managed suite generates files that the release builder rejects as inputs.
+          node scripts/build-widget.js --mode release --version 1.65.2 \
+            --timestamp 2026-12-20T17:35:09Z --target-sha f530202ec548ef3b7d6f6856b02c4fe317a77677 \
+            --repository bugdrophq/bugdrop --output-dir "$RUNNER_TEMP/widget-release"
           npx playwright install --with-deps chromium webkit firefox
           npm run test:widget:managed
 
       - name: Verify generated contracts and both packed integrations
         run: |
           node scripts/widget-contract.mjs .widget-parity
-          (cd .widget-parity && node scripts/build-widget.js --mode release --version 1.65.2 \
-            --timestamp 2026-12-20T17:35:09Z --target-sha f530202ec548ef3b7d6f6856b02c4fe317a77677 \
-            --repository bugdrophq/bugdrop --output-dir "$RUNNER_TEMP/widget-release")
           curl -fsS --max-time 30 https://registry.npmjs.org/@bugdrophq/bugdrop/-/bugdrop-0.3.0.tgz -o "$RUNNER_TEMP/public.tgz"
           curl -fsS --max-time 30 https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js -o "$RUNNER_TEMP/legacy.js"
           node scripts/paired-sdk.mjs .widget-parity "$RUNNER_TEMP/widget-release/widget.js" \
