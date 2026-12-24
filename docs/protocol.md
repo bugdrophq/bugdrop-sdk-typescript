@@ -476,10 +476,12 @@ Headless submit returns a receipt. The seven original methods still return promi
 Build with `node scripts/build-candidate-fixture.mjs <archive> <approved-sha256> <new-dir>`.
 The client and server resolve from the verified tarball. Keep the output separate from
 staging and production. The generated identity records the hashes and both flags start
-disabled. The HTML response's `X-BugDrop-Candidate` identifies only the worker build.
-Verify the same header on a successful authenticated `GET /fixture.js` to check the client.
-The worker verifies those script bytes against the embedded client hash and returns 503
-without an identity header on mismatch.
+disabled. On both authenticated HTML and script responses, `X-BugDrop-Candidate` contains
+the SDK archive SHA-256. Different fixture builds can share this value. Independently
+compare the worker artifact and the successful authenticated `GET /fixture.js` body
+with the respective `worker.mjs` and `public/fixture.js` hashes in the approved
+`identity.json`. The worker also checks the script against its embedded client hash and
+returns 503 without an identity header on mismatch.
 Navigation ends consent. A restored page requires a reload and fresh consent.
 The candidate entry reuses login, session and CSRF checks. It requires a dedicated
 issuer service binding and a separate authority that atomically consumes the exact current

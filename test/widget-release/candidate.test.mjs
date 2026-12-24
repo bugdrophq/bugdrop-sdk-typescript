@@ -97,7 +97,11 @@ test('disabled packed candidate requires the exact, single-use native browser re
   assert.equal(stale.status, 503);
   assert.equal(stale.headers.get('x-bugdrop-candidate'), null);
   assert.equal((await post()).status, 502);
-  const negative = await authenticate(worker, origin, env, digest, bound);
+  // Session authorization binds the submission ID on first use, even when
+  // issuance is disabled. A second session needs its own valid binding.
+  const alternate = { ...bound, submissionId: '018f1f2e-7b4a-7c3d-9e10-4f5a6b7c8d91' };
+  const negative = await authenticate(worker, origin, env, digest, alternate);
+  let authorized = 0;
   env.CANDIDATE_ENABLED = 'true';
   for (const change of [
     { archiveDigest: 'a'.repeat(64) },
@@ -109,8 +113,9 @@ test('disabled packed candidate requires the exact, single-use native browser re
     { issuer: origin },
     { widgetUrl: issuer },
   ]) {
-    env.CANDIDATE_APPROVAL = { ...grant, ...change };
+    env.CANDIDATE_APPROVAL = { ...grant, ...alternate, ...change };
     assert.equal((await negative.post()).status, 502);
+    assert.equal(db.get('session:' + negative.cookie.split('=')[1]).requests, ++authorized);
   }
   assert.deepEqual(attempts, []);
   assert.equal(spent, false);
