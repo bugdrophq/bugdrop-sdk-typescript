@@ -45,7 +45,9 @@ at the verified 0.3.0 digest. A Widget release cannot change it. The manual
 `select-widget.yml` workflow runs on SDK main and defaults to read-only verification of
 the released version, exact digest, previous pin and SDK base. It checks the immutable host,
 release assets, deployment attestation and canonical source ancestry. A separately built
-legacy asset cannot qualify.
+legacy asset cannot qualify. Both selection and packed qualification require the immutable
+host's JavaScript MIME type and its three cache directives in any order (`public`,
+`immutable` and a positive `max-age`).
 
 Only a separately approved request may produce a patch for review. Its files are the loader
 and the dispatch audit record. A version change belongs in a separate reviewed change before

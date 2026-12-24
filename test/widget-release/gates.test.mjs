@@ -237,6 +237,11 @@ test('manual selection requires an actual immutable response directive', async (
     'private="foo,immutable,bar"',
     'public, immutable=true',
     'no-store',
+    'no-store, immutable',
+    'no-cache, max-age=3600, immutable',
+    'public, max-age=0, immutable',
+    'public, max-age=1, max-age=0, immutable',
+    'public, s-maxage=0, max-age=3600, immutable',
   ])
     assert.throws(() => verifyHostHeaders(headers(value)));
   assert.throws(() =>

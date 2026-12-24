@@ -83,10 +83,17 @@ export function verifySelection(source, files, approval, now) {
 export function verifyHostHeaders(headers) {
   assert.match(headers.get('content-type') ?? '', /^application\/javascript(?:;|$)/i);
   const cache = headers.get('cache-control') ?? '';
-  // Fail closed on quoted extensions instead of interpreting their field lists.
+  // Require the public immutable hosting profile, in any order. Extra or
+  // conflicting cache directives cannot be interpreted as proof of freshness.
+  const directives = cache
+    .toLowerCase()
+    .split(',')
+    .map((item) => item.trim());
   assert.ok(
-    !cache.includes('"') &&
-      cache.split(',').some((value) => value.trim().toLowerCase() === 'immutable'),
-    'Missing immutable cache directive'
+    directives.length === 3 &&
+      directives.includes('public') &&
+      directives.includes('immutable') &&
+      directives.some((item) => /^max-age=[1-9]\d*$/.test(item)),
+    'Expected public immutable caching with a positive max-age'
   );
 }

@@ -46,6 +46,7 @@ test('disabled packed candidate requires the exact, single-use native browser re
     widgetUrl,
     expires: Date.now() + 120000,
   };
+  const attempts = [];
   let calls = 0,
     spent = false;
   const env = {
@@ -71,8 +72,8 @@ test('disabled packed candidate requires the exact, single-use native browser re
     },
     CANDIDATE_AUTHORITY: {
       consume: async (value) => {
+        attempts.push(structuredClone(value));
         if (spent) return false;
-        assert.deepEqual(value, grant);
         spent = true;
         return true;
       },
@@ -80,21 +81,11 @@ test('disabled packed candidate requires the exact, single-use native browser re
   };
   assert.equal((await worker.fetch(new Request(origin), env)).status, 503);
   env.FIXTURE_ENABLED = 'true';
-  const login = await worker.fetch(
-    new Request(origin + '/login', {
-      method: 'POST',
-      headers: { Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'password=' + env.OPERATOR_PASSWORD,
-    }),
-    env
-  );
-  assert.equal(login.status, 303);
-  const cookie = login.headers.get('set-cookie').split(';')[0];
-  const session = await worker.fetch(new Request(origin, { headers: { cookie } }), env);
-  assert.equal(session.headers.get('x-bugdrop-candidate'), digest);
+  const { cookie, csrf, html, post } = await authenticate(worker, origin, env, digest, bound);
   const bundleRequest = () => new Request(origin + '/fixture.js', { headers: { cookie } });
   const script = await worker.fetch(bundleRequest(), env);
   assert.equal(script.status, 200);
+  assert.equal(script.headers.get('x-bugdrop-candidate'), digest);
   assert.equal(
     sha256(Buffer.from(await script.arrayBuffer())),
     identity.hashes['public/fixture.js']
@@ -105,41 +96,29 @@ test('disabled packed candidate requires the exact, single-use native browser re
   });
   assert.equal(stale.status, 503);
   assert.equal(stale.headers.get('x-bugdrop-candidate'), null);
-  const html = await session.text();
-  const csrf = html.match(/data-csrf="([^"]+)"/)[1];
-  const post = () =>
-    worker.fetch(
-      new Request(origin + '/api/bugdrop-capability/v1', {
-        method: 'POST',
-        headers: {
-          cookie,
-          origin,
-          'sec-fetch-site': 'same-origin',
-          'content-type': 'application/json',
-          'x-bugdrop-csrf-token': csrf,
-        },
-        body: JSON.stringify(bound),
-      }),
-      env
-    );
   assert.equal((await post()).status, 502);
+  const negative = await authenticate(worker, origin, env, digest, bound);
   env.CANDIDATE_ENABLED = 'true';
   for (const change of [
     { archiveDigest: 'a'.repeat(64) },
     { submissionId: 'other' },
     { payloadDigest: 'x' },
     { expires: 0 },
-
+    { applicationId: 'other' },
+    { origin: issuer },
+    { issuer: origin },
     { widgetUrl: issuer },
   ]) {
     env.CANDIDATE_APPROVAL = { ...grant, ...change };
-    assert.equal((await post()).status, 502);
+    assert.equal((await negative.post()).status, 502);
   }
+  assert.deepEqual(attempts, []);
   assert.equal(spent, false);
   assert.equal(calls, 0);
   env.CANDIDATE_APPROVAL = grant;
   assert.equal((await post()).status, 200);
   assert.equal((await post()).status, 502);
+  assert.deepEqual(attempts, [grant, grant]);
   assert.equal(calls, 1);
   await nativeClient(
     t,
@@ -232,4 +211,37 @@ async function nativeClient(t, html, widgetUrl, bound, csrf, bundle) {
       JSON.stringify(bound),
     ],
   ]);
+}
+
+async function authenticate(worker, origin, env, digest, bound) {
+  const login = await worker.fetch(
+    new Request(origin + '/login', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'password=' + env.OPERATOR_PASSWORD,
+    }),
+    env
+  );
+  assert.equal(login.status, 303);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const session = await worker.fetch(new Request(origin, { headers: { cookie } }), env);
+  assert.equal(session.headers.get('x-bugdrop-candidate'), digest);
+  const html = await session.text();
+  const csrf = html.match(/data-csrf="([^"]+)"/)[1];
+  const post = () =>
+    worker.fetch(
+      new Request(origin + '/api/bugdrop-capability/v1', {
+        method: 'POST',
+        headers: {
+          cookie,
+          origin,
+          'sec-fetch-site': 'same-origin',
+          'content-type': 'application/json',
+          'x-bugdrop-csrf-token': csrf,
+        },
+        body: JSON.stringify(bound),
+      }),
+      env
+    );
+  return { cookie, csrf, html, post };
 }
