@@ -23,6 +23,8 @@ try {
     const result = await build({
       entryPoints: ['examples/hosted-fixture/' + entry + '.ts'],
       bundle: true,
+      // Drop source-path comments containing the random installation directory.
+      minifyWhitespace: true,
       alias,
       outfile,
       define: {

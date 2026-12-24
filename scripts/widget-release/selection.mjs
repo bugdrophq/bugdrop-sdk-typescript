@@ -60,8 +60,8 @@ export function selectedFiles(source, request, approval, now) {
   assert.equal(receipt.version, request.version);
   assert.ok(
     Date.parse(receipt.verifiedAt) <= now * 1000 &&
-      Date.parse(receipt.verifiedAt) >= (now - 86400) * 1000,
-    'Stale host receipt'
+      Date.parse(receipt.verifiedAt) >= approval.issued * 1000,
+    'Stale or future host receipt'
   );
   assert.equal(approval.historicalPathsUnchanged, true);
   assert.equal(approval.routesUnchanged, true);

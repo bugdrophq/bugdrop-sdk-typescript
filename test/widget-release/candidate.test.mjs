@@ -15,14 +15,26 @@ test('disabled packed candidate requires the exact, single-use native browser re
   const out = join(consumer.directory, 'bundle');
   const archive = consumer.browserArchive;
   const digest = sha256(await readFile(archive));
-  const build = (hash) =>
-    execFileSync(process.execPath, ['scripts/build-candidate-fixture.mjs', archive, hash, out], {
-      stdio: 'pipe',
-    });
+  const build = (hash, destination = out) =>
+    execFileSync(
+      process.execPath,
+      ['scripts/build-candidate-fixture.mjs', archive, hash, destination],
+      {
+        stdio: 'pipe',
+      }
+    );
   assert.throws(() => build('0'.repeat(64)), /tarball SHA-256 mismatch/);
   build(digest);
   const { default: worker, FixtureState } = await import(join(out, 'worker.mjs'));
   const identity = JSON.parse(await readFile(join(out, 'identity.json')));
+  const repeat = join(consumer.directory, 'repeat');
+  build(digest, repeat);
+  assert.deepEqual(JSON.parse(await readFile(join(repeat, 'identity.json'))), identity);
+  for (const asset of ['public/fixture.js', 'worker.mjs']) {
+    const bytes = await readFile(join(out, asset));
+    assert.equal(sha256(bytes), identity.hashes[asset]);
+    assert.deepEqual(await readFile(join(repeat, asset)), bytes);
+  }
   assert.equal(identity.archiveDigest, digest);
   assert.equal(identity.CANDIDATE_ENABLED, 'false');
   const db = new Map();

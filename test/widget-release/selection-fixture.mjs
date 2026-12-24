@@ -88,8 +88,6 @@ export async function rehearse(input) {
   const host = validateWidgetReleaseReceipt(input.receipt, request.digest);
   assert.equal(host.version, request.version, 'Wrong hosted version');
   assert.equal(host.deployment, 'fixture-immutable', 'Wrong deployment');
-  const verified = Date.parse(host.verifiedAt) / 1000;
-  assert.ok(release.issued <= verified && verified <= clock, 'Stale or future host receipt');
   await readVerifiedScript(
     {
       request: () => ({ method: () => 'GET', url: () => host.url }),

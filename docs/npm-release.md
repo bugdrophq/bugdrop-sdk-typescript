@@ -49,7 +49,8 @@ legacy asset cannot qualify. Both selection and packed qualification require the
 host's JavaScript MIME type and its three cache directives in any order (`public`,
 `immutable` and a positive `max-age`).
 
-Only a separately approved request may produce a patch for review. Its files are the loader
+Only a separately approved request may produce a patch for review. The protected host
+readback must occur within the active approval window. The patch files are the loader
 and the dispatch audit record. A version change belongs in a separate reviewed change before
 selection. CI compares the exact diff to the approved request. A rollback needs fresh
 approval and an eligible retained artifact. No selection job can push, merge or publish.

@@ -91,6 +91,13 @@ test('only the exact manually selected patch and fresh independent approval can 
   verifySelection(source, files, approval, clock);
   for (const event of ['push', 'release', 'schedule', 'repository_dispatch'])
     assert.throws(() => selectedFiles(source, { ...request, event }, approval, clock), /manual/);
+  for (const offset of [-1, 1]) {
+    const host = { ...approval.host, verifiedAt: new Date((clock + offset) * 1000).toISOString() };
+    assert.throws(
+      () => verifySelection(source, files, { ...approval, host }, clock),
+      /Stale or future host receipt/
+    );
+  }
   for (const mutation of [
     { active: false },
     { expires: clock },
