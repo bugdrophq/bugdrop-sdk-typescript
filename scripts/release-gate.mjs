@@ -69,7 +69,26 @@ try {
   const paths = git('diff', '--no-renames', '--name-only', baseline.commit, sdkSha)
     .split('\n')
     .filter(Boolean);
-  const change = classify(previous, packed, paths);
+  const manifests = (commit) =>
+    Object.fromEntries(
+      ['packages/browser/package.json', 'package-lock.json'].map((path) => [
+        path,
+        JSON.parse(git('show', commit + ':' + path)),
+      ])
+    );
+  const change = classify(
+    previous,
+    packed,
+    paths,
+    proof.rebuilt && {
+      previous: proof.rebuilt.previous,
+      candidate: proof.rebuilt.candidate,
+      before: manifests(baseline.commit),
+      after: manifests(sdkSha),
+      version: env.PREVIOUS_VERSION,
+      next: env.VERSION,
+    }
+  );
   if (!baseline.unified) assert.equal(change, 'selection', 'First unified SDK requires adoption');
   const exact = { ...candidate, previousPin, change };
   if (change === 'selection') {

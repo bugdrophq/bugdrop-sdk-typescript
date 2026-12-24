@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { sha256 } from '../integration/verified-script.mjs';
@@ -33,15 +34,34 @@ export function inspectArchive(archive) {
   return { files, pin: previous };
 }
 
-// Only positively identified documentation-only changes may take this narrow path.
-// A changed source, dependency, build, manifest or unknown archive file needs more proof.
-export function classify(previous, candidate, paths) {
+const manifest = 'packages/browser/package.json';
+const lock = 'package-lock.json';
+const docs = ['README.md', 'packages/browser/README.md'];
+
+function matches(actual, reference) {
+  if (actual.pin !== reference.pin) return false;
+  const withoutReadme = ({ files }) =>
+    Object.fromEntries(Object.entries(files).filter(([name]) => name !== 'package/README.md'));
+  return isDeepStrictEqual(withoutReadme(actual), withoutReadme(reference));
+}
+
+// A version-only change affects generated JS, maps and chunk names. Require
+// complete reference inventories, never exempt those files by pattern.
+export function classify(previous, candidate, paths, proof) {
   if (previous.pin !== candidate.pin) return 'selection';
-  const names = new Set([...Object.keys(previous.files), ...Object.keys(candidate.files)]);
-  const changed = [...names].filter((name) => previous.files[name] !== candidate.files[name]);
+  const other = paths.filter((path) => !docs.includes(path)).sort();
+  if (!other.length && matches(previous, candidate)) return 'integration';
+  if (!proof || !isDeepStrictEqual(other, [lock, manifest])) return 'delivery';
+  const { version, next, before, after } = proof;
+  const expected = structuredClone(before);
+  const workspace = expected[lock].packages['packages/browser'];
+  if (expected[manifest].version !== version || workspace.version !== version || next === version)
+    return 'delivery';
+  expected[manifest].version = workspace.version = next;
   if (
-    changed.some((name) => name !== 'package/README.md') ||
-    paths.some((path) => !['README.md', 'packages/browser/README.md'].includes(path))
+    !isDeepStrictEqual(expected, after) ||
+    !matches(previous, proof.previous) ||
+    !matches(candidate, proof.candidate)
   )
     return 'delivery';
   return 'integration';

@@ -5,6 +5,16 @@ import type {
   VariantConfig,
 } from './widget-rich.generated.js';
 import type { BugDropTheme } from './loader.js';
+export function hasRegistrations(
+  api: unknown
+): api is Pick<RichWidgetAPI, 'registerFlow' | 'registerVariant'> {
+  return (
+    !!api &&
+    typeof api === 'object' &&
+    typeof Reflect.get(api, 'registerFlow') === 'function' &&
+    typeof Reflect.get(api, 'registerVariant') === 'function'
+  );
+}
 export class BugDropController {
   readonly ready: Promise<void>;
   readonly #apiPromise: Promise<HostedWidgetApi>;
@@ -12,11 +22,16 @@ export class BugDropController {
   #rich?: RichWidgetAPI;
   #loaded?: HostedWidgetApi;
   constructor(apiPromise: Promise<HostedWidgetApi>, rich = false) {
-    this.#apiPromise = apiPromise;
-    this.ready = apiPromise.then((api) => {
+    this.#apiPromise = apiPromise.then((api) => {
+      if (rich) {
+        if (!hasRegistrations(api))
+          throw new Error('The hosted BugDrop widget does not support rich reports');
+        this.#rich = api;
+      }
       this.#loaded = api;
-      if (rich) this.#rich = api as RichWidgetAPI;
+      return api;
     });
+    this.ready = this.#apiPromise.then(() => undefined);
   }
 
   #registrations() {

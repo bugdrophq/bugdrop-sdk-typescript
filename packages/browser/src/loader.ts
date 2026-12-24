@@ -2,7 +2,7 @@ import type {
   ManagedWidgetAPI as HostedWidgetApi,
   SessionProvider,
 } from './widget-rich.generated.js';
-import { BugDropController } from './controller.js';
+import { BugDropController, hasRegistrations } from './controller.js';
 export { BugDropController };
 import { version as SDK_VERSION } from '../package.json';
 import { validateServiceUrl } from './widget-url.js';
@@ -65,8 +65,7 @@ export function initialize(
   mode: 'classic' | 'opt-in'
 ): BugDropController {
   assertBrowserRuntime();
-  validateOptions(options);
-  const session = options.richReports?.sessionProvider;
+  const session = validateOptions(options);
   const presentation = serializePresentation(options.presentation);
   if (initializing) throw new Error('BugDrop is already initializing');
   if (activeMode && activeMode !== mode) {
@@ -124,6 +123,16 @@ function loadHostedWidget(
   const widgetUrl = validateServiceUrl(options.widgetUrl ?? DEFAULT_WIDGET_URL, 'widgetUrl');
   const timeoutMs = options.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS;
 
+  script.src = widgetUrl;
+  script.dataset.applicationId = options.applicationId;
+  script.dataset.authTokenProvider = providerName;
+  script.dataset.contractVersion = session ? '2' : String(BUGDROP_CONTRACT_VERSION);
+  script.dataset.sdkVersion = SDK_VERSION;
+  if (options.theme) script.dataset.theme = options.theme;
+  if (options.position) script.dataset.position = options.position;
+  if (options.button !== undefined) script.dataset.button = String(options.button);
+  if (presentation !== undefined) script.dataset.presentation = presentation;
+
   let providerActive = true;
   let richAccepted = false;
   const sessionName = `__bugdropSdkSession_${providerSequence}` as const;
@@ -144,16 +153,6 @@ function loadHostedWidget(
 
     return capability.token;
   };
-
-  script.src = widgetUrl;
-  script.dataset.applicationId = options.applicationId;
-  script.dataset.authTokenProvider = providerName;
-  script.dataset.contractVersion = session ? '2' : String(BUGDROP_CONTRACT_VERSION);
-  script.dataset.sdkVersion = SDK_VERSION;
-  if (options.theme) script.dataset.theme = options.theme;
-  if (options.position) script.dataset.position = options.position;
-  if (options.button !== undefined) script.dataset.button = String(options.button);
-  if (presentation !== undefined) script.dataset.presentation = presentation;
 
   return new Promise<HostedWidgetApi>((resolve, reject) => {
     let settled = false;
@@ -186,13 +185,7 @@ function loadHostedWidget(
     const finish = () => {
       if (settled) return;
       const api = widgetWindow().BugDrop;
-      if (
-        session &&
-        (!richAccepted ||
-          !api ||
-          typeof Reflect.get(Object(api), 'registerFlow') !== 'function' ||
-          typeof Reflect.get(Object(api), 'registerVariant') !== 'function')
-      ) {
+      if (session && (!richAccepted || !hasRegistrations(api))) {
         fail('The hosted BugDrop widget does not support rich reports');
         return;
       }
@@ -230,11 +223,15 @@ function loadHostedWidget(
       script.addEventListener(PRESENTATION_READY_EVENT, onPresentationReady);
     script.addEventListener('error', onError, { once: true });
     script.addEventListener('load', onLoad, { once: true });
-    document.head.appendChild(script);
+    try {
+      document.head.appendChild(script);
+    } catch {
+      onError();
+    }
   });
 }
 
-function validateOptions(options: BugDropBrowserOptions): void {
+function validateOptions(options: BugDropBrowserOptions): SessionProvider | undefined {
   if (!options || typeof options !== 'object') {
     throw new TypeError('BugDrop.init requires an options object');
   }
@@ -261,15 +258,17 @@ function validateOptions(options: BugDropBrowserOptions): void {
   if (options.button !== undefined && typeof options.button !== 'boolean') {
     throw new TypeError('button must be a boolean');
   }
-  if (options.richReports !== undefined) {
+  const rich = options.richReports;
+  const session = rich?.sessionProvider;
+  if (rich !== undefined) {
     if (
-      typeof options.richReports?.sessionProvider !== 'function' ||
+      typeof session !== 'function' ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
         options.applicationId
       )
     )
       throw new TypeError('Rich reports require an Application UUID and a session provider');
-    assertOnlyKeys(options.richReports, ['sessionProvider']);
+    assertOnlyKeys(rich, ['sessionProvider']);
   }
   assertOnlyKeys(options, [
     'richReports',
@@ -288,6 +287,7 @@ function validateOptions(options: BugDropBrowserOptions): void {
   ) {
     throw new TypeError('loadTimeoutMs must be a positive number');
   }
+  return session;
 }
 
 function assertOnlyKeys(value: object, allowedKeys: readonly string[]): void {

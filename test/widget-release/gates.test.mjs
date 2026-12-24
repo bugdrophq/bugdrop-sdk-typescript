@@ -36,7 +36,7 @@ import {
   pin,
 } from '../../scripts/widget-release/selection.mjs';
 import { installConsumer } from '../../scripts/integration/packed-consumer.mjs';
-import { repository, publishedPin } from './offline-package.mjs';
+import { repository, publishedPin, candidatePin } from './offline-package.mjs';
 
 const clock = 1700000000;
 const sdkSha = 'c'.repeat(40);
@@ -72,7 +72,7 @@ function approved(request) {
   };
 }
 test('only the exact manually selected patch and fresh independent approval can pass', async () => {
-  const source = await readFile(loader, 'utf8');
+  const source = `const DEFAULT_WIDGET_URL = '${immutable(publishedPin)}';`;
   const plan = {
     protocol: 'release-plan/v2',
     repository: 'bugdrophq/bugdrop',
@@ -126,7 +126,7 @@ test('classifies packed and cumulative changes even under a fixed default', asyn
   const current = await installConsumer(repository);
   t.after(() => current.close());
   const packed = inspectArchive(current.browserArchive);
-  assert.equal(packed.pin, publishedPin);
+  assert.equal(packed.pin, candidatePin);
   assert.equal(classify(packed, packed, ['README.md']), 'integration');
   for (const path of ['package-lock.json', 'packages/browser/src/loader.ts', 'unknown'])
     assert.equal(classify(packed, packed, [path, 'README.md']), 'delivery');

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { audit } from '../../scripts/widget-release/selection.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -11,6 +13,11 @@ import { sha256 } from '../../scripts/integration/verified-script.mjs';
 
 export const repository = resolve(import.meta.dirname, '../..');
 export const publishedPin = 'ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0';
+const record = join(repository, audit);
+export const candidatePin = existsSync(record)
+  ? JSON.parse(await readFile(record, 'utf8')).request.digest
+  : publishedPin;
+export const baselinePin = process.env.BUGDROP_BASELINE_030_TARBALL ? publishedPin : candidatePin;
 const publishedArchive = '2dee87066238e4363288403669cd406c67642eacb769b218cdf135de9f395fad';
 const sdk = '@bugdrophq/bugdrop';
 

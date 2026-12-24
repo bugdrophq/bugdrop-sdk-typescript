@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { readVerifiedScript, sha256 } from '../../scripts/integration/verified-script.mjs';
 import { validateWidgetReleaseReceipt } from '../../scripts/widget-release/receipt.mjs';
+import {
+  verifyCanonical,
+  selectedFiles,
+  verifySelection,
+} from '../../scripts/widget-release/selection.mjs';
 import { publishedPin } from './offline-package.mjs';
 
 // Synthetic observations only. No workflow input, signer, patch writer or live host.
@@ -23,6 +28,7 @@ const reviewed = {
   supported: ['0.3.0'],
   checks: ['widget-ci', 'preview', 'issue-readback', 'retention'],
 };
+const selectionId = sha256('fixture manual SDK selection');
 const dispatch = {
   event: 'workflow_dispatch',
   ref: 'refs/heads/main',
@@ -30,8 +36,7 @@ const dispatch = {
   previousPin: publishedPin,
   version: reviewed.widgetVersion,
   digest: reviewed.widgetDigest,
-  approval: sha256('fixture manual SDK selection'),
-  run: sha256('fixture dispatch'),
+  run: '123',
 };
 const edits = [{ path: loader, before: url(publishedPin), after: url(reviewed.widgetDigest) }];
 
@@ -39,7 +44,7 @@ export function scenario() {
   return {
     request: structuredClone(dispatch),
     release: structuredClone(reviewed),
-    approval: { active: true, expires: now + 300, id: dispatch.approval },
+    approval: { active: true, expires: now + 300, id: selectionId },
     current: { base, pin: publishedPin, pending: false },
     clock: now,
     provenance: { canonical: true, sha: reviewed.widgetSha, version: reviewed.widgetVersion },
@@ -67,7 +72,7 @@ export async function rehearse(input) {
   );
   assert.ok(
     approval?.active === true &&
-      approval.id === dispatch.approval &&
+      approval.id === selectionId &&
       Number.isSafeInteger(approval.expires) &&
       clock < approval.expires,
     'Invalid selection approval'
@@ -96,6 +101,30 @@ export async function rehearse(input) {
     },
     host
   );
+  verifyCanonical(
+    request,
+    {
+      protocol: 'release-plan/v2',
+      repository: 'bugdrophq/bugdrop',
+      tag: 'v' + provenance.version,
+      targetSha: provenance.sha,
+    },
+    input.releaseBytes,
+    input.hostBytes,
+    provenance.canonical
+  );
+  const grant = {
+    ...approval,
+    request,
+    issued: release.issued,
+    host,
+    historicalPathsUnchanged: true,
+    routesUnchanged: true,
+  };
+  const source = `const DEFAULT_WIDGET_URL = '${url(current.pin)}';`;
+  const files = selectedFiles(source, request, grant, clock);
+  verifySelection(source, files, grant, clock);
   assert.deepEqual(input.edits, edits, 'Unexpected pin diff');
+  assert.equal(files[loader], source.replace(input.edits[0].before, input.edits[0].after));
   return { kind: 'offline-rehearsal', previousPin: current.pin, proposedPin: request.digest };
 }

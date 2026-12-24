@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { checkBrowserTypes } from '../../scripts/integration/browser-types.mjs';
 import { installConsumer, readFixtures } from '../../scripts/integration/packed-consumer.mjs';
 import { checkRuntimeExports } from '../../scripts/integration/runtime-exports.mjs';
-import { baseline, inventory, publishedPin, repack, repository } from './offline-package.mjs';
+import { baseline, inventory, baselinePin, repack, repository } from './offline-package.mjs';
 
 const fixtures = await readFixtures(repository);
 const { bound } = fixtures['submission-binding'];
@@ -54,7 +54,7 @@ async function probe(consumer, optIn, cjs) {
     assert.equal(window.Client.init(options), controller);
     const [script] = window.document.scripts;
     assert.equal(window.document.scripts.length, 1);
-    assert.equal(script.src, `https://widget.bugdrop.dev/widget.managed.${publishedPin}.js`);
+    assert.equal(script.src, `https://widget.bugdrop.dev/widget.managed.${baselinePin}.js`);
     assert.equal(script.dataset.contractVersion, '1');
     assert.equal(script.dataset.sdkVersion, consumer.versions.browser);
     assert.equal(script.dataset.applicationId, options.applicationId);
@@ -155,8 +155,8 @@ test('a cosmetic last change cannot hide a delivery change under the prior pin',
         scope: 'sdk-package',
         change: 'integration',
         archiveDigest: archive.digest,
-        widgetDigest: publishedPin,
-        previousPin: publishedPin,
+        widgetDigest: baselinePin,
+        previousPin: baselinePin,
       },
       'Wrong package evidence'
     );
@@ -168,8 +168,8 @@ test('a cosmetic last change cannot hide a delivery change under the prior pin',
     scope: 'sdk-package',
     change: 'integration',
     archiveDigest: maintenance.digest,
-    widgetDigest: publishedPin,
-    previousPin: publishedPin,
+    widgetDigest: baselinePin,
+    previousPin: baselinePin,
   };
   await assert.rejects(checkMaintenance(mixed, proof), /Wrong package evidence/);
   await assert.rejects(

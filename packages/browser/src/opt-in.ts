@@ -35,7 +35,7 @@ export class BugDropOptIn {
     if (Object.keys(options).some((key) => !allowedKeys.includes(key))) {
       throw new TypeError('BugDrop opt-in options contain unsupported fields');
     }
-    const { tokenProviderWithMetadata, presentation, ...browserOptions } = options;
+    const { tokenProviderWithMetadata, presentation, richReports, ...browserOptions } = options;
     if (typeof tokenProviderWithMetadata !== 'function') {
       throw new TypeError('BugDrop opt-in requires a metadata token provider');
     }
@@ -45,6 +45,7 @@ export class BugDropOptIn {
     return initialize(
       {
         ...browserOptions,
+        ...(richReports === undefined ? {} : { richReports }),
         ...(presentation === undefined ? {} : { presentation }),
         tokenProvider(binding) {
           const attemptKey = JSON.stringify([applicationId, binding.submissionId]);

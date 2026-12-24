@@ -98,3 +98,54 @@ it('refuses malformed rich options before attaching a provider', async () => {
   ).toThrow(/unsupported/);
   expect(document.scripts.length).toBe(0);
 });
+
+it('reads a class getter for rich opt-in rather than losing it in a rest copy', async () => {
+  const { BugDropOptIn } = await import('../packages/browser/src/opt-in.js');
+  class Options {
+    applicationId = options.applicationId;
+    tokenProviderWithMetadata = vi.fn();
+    get richReports() {
+      return options.richReports;
+    }
+  }
+  const client = BugDropOptIn.init(new Options());
+  const script = document.scripts[0]!;
+  const version = script.dataset.contractVersion;
+  script.dispatchEvent(new Event('error'));
+  await expect(client.ready).rejects.toThrow();
+  expect(version).toBe('2');
+});
+it('publishes no callbacks if the browser refuses script URL assignment', async () => {
+  const { BugDrop } = await import('../packages/browser/src/index.js');
+  const globals = () => Object.keys(window).filter((name) => name.startsWith('__bugdropSdk'));
+  const before = globals();
+  const setter = vi.spyOn(HTMLScriptElement.prototype, 'src', 'set').mockImplementation(() => {
+    throw new TypeError('Trusted Types');
+  });
+  try {
+    expect(() => BugDrop.init(options)).toThrow(/Trusted Types/);
+  } finally {
+    setter.mockRestore();
+  }
+  expect(globals()).toEqual(before);
+});
+it('refuses rich readiness for a directly constructed V1 controller', async () => {
+  const { BugDropController } = await import('../packages/browser/src/index.js');
+  const legacy = Object.fromEntries(api.methods.map((key) => [key, vi.fn()]));
+  const client = new BugDropController(Promise.resolve(legacy as never), true);
+  await expect(client.ready).rejects.toThrow(/rich/);
+});
+it('revokes both callbacks if attaching the script throws', async () => {
+  const { BugDrop } = await import('../packages/browser/src/index.js');
+  const globals = () => Object.keys(window).filter((name) => name.startsWith('__bugdropSdk'));
+  const before = globals();
+  const attach = vi.spyOn(document.head, 'appendChild').mockImplementation(() => {
+    throw new Error('blocked');
+  });
+  try {
+    await expect(BugDrop.init(options).ready).rejects.toThrow(/Unable to load/);
+  } finally {
+    attach.mockRestore();
+  }
+  expect(globals()).toEqual(before);
+});

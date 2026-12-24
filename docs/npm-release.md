@@ -55,7 +55,11 @@ approval and an eligible retained artifact. No selection job can push, merge or 
 Publication checks both packed defaults, the cumulative source and archive differences from
 the verified public release, the reviewed tree on adoption and a separate approval for the
 exact package. An unexplained or mixed change requires delivery evidence. Only positively
-identified integration changes with the same pin can avoid that proof. The first unified SDK
+identified integration changes with the same pin can avoid that proof. A README change
+with the required version bump must reproduce both packed inventories apart from the
+README. Preparation rebuilds the same clean source at each version. The gate checks that
+only the browser workspace version fields changed in the manifest and lockfile, and that
+no other source or dependency changed since the verified release. The first unified SDK
 requires selection. Delivery and adoption require the matching signed
 [Widget v1 record](https://github.com/bugdrophq/bugdrop/blob/f530202ec548ef3b7d6f6856b02c4fe317a77677/scripts/parity/evidence.mjs)
 as compact dispatch input. A local comparison or a rehearsal cannot authorize publication.

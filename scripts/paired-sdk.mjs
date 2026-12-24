@@ -1,3 +1,4 @@
+import { inspectArchive } from './widget-release/classify.mjs';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -91,6 +92,7 @@ async function compatibility(opt, code) {
       const previous = await bundle(old, opt);
       const pin = 'ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0';
       assert.equal(sha256(await readFile(legacy)), pin);
+      const changedDefault = inspectArchive(consumer.browserArchive).pin !== pin;
       for (const [client, asset, rich] of [
         [previous, script, false],
         [code, legacy, false],
@@ -137,7 +139,7 @@ async function compatibility(opt, code) {
             await client.close();
             return open;
           },
-          { opt, rich, override: asset === script ? url : null }
+          { opt, rich, override: asset === script || changedDefault ? url : null }
         );
         if (rich) assert.match(result, /rich reports/);
         else assert.equal(result, true);

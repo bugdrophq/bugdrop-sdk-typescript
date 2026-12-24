@@ -1,3 +1,4 @@
+import { rebuild } from './widget-release/version.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -110,7 +111,11 @@ if (command === 'preflight') {
         previousVersion,
         previousWidget
       );
-      console.log(JSON.stringify({ candidate, previous: baseline }, null, 2));
+      const rebuilt =
+        currentWidget.sha256 === previousWidget.sha256 && version !== previousVersion
+          ? { previous: await rebuild(previousVersion), candidate: await rebuild(version) }
+          : undefined;
+      console.log(JSON.stringify({ candidate, previous: baseline, rebuilt }, null, 2));
     } finally {
       await browser.close();
     }
