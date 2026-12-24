@@ -25,7 +25,10 @@ try {
       bundle: true,
       alias,
       outfile,
-      define: { ARCHIVE_SHA256: JSON.stringify(digest) },
+      define: {
+        ARCHIVE_SHA256: JSON.stringify(digest),
+        ...(!browser ? { CLIENT_SHA256: JSON.stringify(hashes['public/fixture.js']) } : {}),
+      },
       metafile: true,
       platform: browser ? 'browser' : 'node',
       format: browser ? 'iife' : 'esm',

@@ -63,16 +63,24 @@ export class BugDropController {
   }
 
   open(): Promise<void> {
-    return this.#invoke((api) => api.open());
+    return this.#invoke((api) => {
+      api.open();
+    });
   }
   close(): Promise<void> {
-    return this.#invoke((api) => api.close());
+    return this.#invoke((api) => {
+      api.close();
+    });
   }
   hide(): Promise<void> {
-    return this.#invoke((api) => api.hide());
+    return this.#invoke((api) => {
+      api.hide();
+    });
   }
   show(): Promise<void> {
-    return this.#invoke((api) => api.show());
+    return this.#invoke((api) => {
+      api.show();
+    });
   }
   isOpen(): Promise<boolean> {
     return this.#invoke((api) => api.isOpen());
@@ -81,6 +89,8 @@ export class BugDropController {
     return this.#invoke((api) => api.isButtonVisible());
   }
   setTheme(mode: BugDropTheme): Promise<void> {
-    return this.#invoke((api) => api.setTheme(mode));
+    return this.#invoke((api) => {
+      api.setTheme(mode);
+    });
   }
 }

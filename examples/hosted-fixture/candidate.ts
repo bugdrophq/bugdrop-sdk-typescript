@@ -3,6 +3,7 @@ import type { FixtureEnv, FixtureExecutionContext } from './types.js';
 export { FixtureState } from './state.js';
 
 declare const ARCHIVE_SHA256: string;
+declare const CLIENT_SHA256: string;
 interface Approval {
   archiveDigest: string;
   applicationId: string;
@@ -75,6 +76,13 @@ export default {
       },
     };
     const response = await worker.fetch(request, guarded, context);
+    if (response.ok && url.pathname === '/fixture.js') {
+      const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+      const hash = Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, '0')
+      ).join('');
+      if (hash !== CLIENT_SHA256) return unavailable();
+    }
     if (response.ok) response.headers.set('X-BugDrop-Candidate', ARCHIVE_SHA256);
     return response;
   },

@@ -476,7 +476,9 @@ Headless submit returns a receipt. The seven original methods still return promi
 Build with `node scripts/build-candidate-fixture.mjs <archive> <approved-sha256> <new-dir>`.
 The client and server resolve from the verified tarball. Keep the output separate from
 staging and production. The generated identity records the hashes and both flags start
-disabled. The candidate entry reuses login, session and CSRF checks. It requires a dedicated
+disabled. The worker verifies the served client hash before returning its archive identity.
+Navigation ends consent. A restored page requires a reload and fresh consent.
+The candidate entry reuses login, session and CSRF checks. It requires a dedicated
 issuer service binding and a separate authority that atomically consumes the exact current
 approval before forwarding the request. Approval binds archive digest, application, origin,
 Widget and issuer URLs, submission ID, payload digest and expiry. No public issuer fallback,

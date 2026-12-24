@@ -76,13 +76,13 @@ async function probe(consumer, optIn, cjs) {
     assert.deepEqual(forwarded, []);
     script.dispatchEvent(new window.Event('load'));
     await controller.ready;
-    await opened;
+    assert.equal(await opened, undefined);
     assert.equal(await controller.isOpen(), true);
     assert.equal(await controller.isButtonVisible(), false);
-    await controller.setTheme('dark');
-    await controller.hide();
-    await controller.show();
-    await controller.close();
+    assert.equal(await controller.setTheme('dark'), undefined);
+    assert.equal(await controller.hide(), undefined);
+    assert.equal(await controller.show(), undefined);
+    assert.equal(await controller.close(), undefined);
     assert.deepEqual(forwarded, [
       ['open'],
       ['isOpen'],

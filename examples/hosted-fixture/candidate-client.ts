@@ -6,7 +6,17 @@ const { application, widget, csrf } = button.dataset;
 if (!application || !widget || !csrf) throw new Error('Missing fixture configuration');
 const session = new AbortController();
 let consent = false;
-window.addEventListener('pagehide', () => session.abort(), { once: true });
+// Navigation ends consent. A restored document must not reuse this grant.
+window.addEventListener(
+  'pagehide',
+  () => {
+    consent = false;
+    session.abort();
+    button.disabled = true;
+    button.textContent = 'Reload to start a new test session';
+  },
+  { once: true }
+);
 const client = BugDrop.init({
   applicationId: application,
   widgetUrl: widget,
@@ -22,14 +32,15 @@ const client = BugDrop.init({
 });
 button.textContent = 'Allow a test report and open BugDrop';
 button.addEventListener('click', () => {
+  if (session.signal.aborted) return;
   consent = true;
   void client.open();
 });
 void client.ready.then(
   () => {
-    button.disabled = false;
+    if (!session.signal.aborted) button.disabled = false;
   },
   () => {
-    button.textContent = 'Widget unavailable';
+    if (!session.signal.aborted) button.textContent = 'Widget unavailable';
   }
 );

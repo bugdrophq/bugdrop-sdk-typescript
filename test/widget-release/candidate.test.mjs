@@ -92,6 +92,19 @@ test('disabled packed candidate requires the exact, single-use native browser re
   const cookie = login.headers.get('set-cookie').split(';')[0];
   const session = await worker.fetch(new Request(origin, { headers: { cookie } }), env);
   assert.equal(session.headers.get('x-bugdrop-candidate'), digest);
+  const bundleRequest = () => new Request(origin + '/fixture.js', { headers: { cookie } });
+  const script = await worker.fetch(bundleRequest(), env);
+  assert.equal(script.status, 200);
+  assert.equal(
+    sha256(Buffer.from(await script.arrayBuffer())),
+    identity.hashes['public/fixture.js']
+  );
+  const stale = await worker.fetch(bundleRequest(), {
+    ...env,
+    ASSETS: { fetch: async () => new Response('different client') },
+  });
+  assert.equal(stale.status, 503);
+  assert.equal(stale.headers.get('x-bugdrop-candidate'), null);
   const html = await session.text();
   const csrf = html.match(/data-csrf="([^"]+)"/)[1];
   const post = () =>
@@ -203,6 +216,12 @@ async function nativeClient(t, html, widgetUrl, bound, csrf, bundle) {
   await page.goto(origin);
   await page.locator('#open').click({ timeout: 5000 });
   assert.equal(await page.evaluate(() => globalThis.result), 'synthetic');
+  await page.evaluate(() => {
+    globalThis.dispatchEvent(new globalThis.PageTransitionEvent('pagehide', { persisted: true }));
+    globalThis.dispatchEvent(new globalThis.PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  assert.ok(await page.locator('#open').isDisabled());
+  assert.match(await page.locator('#open').innerText(), /reload/i);
   assert.deepEqual(posts, [
     [
       '/api/bugdrop-capability/v1',
