@@ -79,3 +79,14 @@ export function verifySelection(source, files, approval, now) {
     'Selection diff differs from approved patch'
   );
 }
+
+export function verifyHostHeaders(headers) {
+  assert.match(headers.get('content-type') ?? '', /^application\/javascript(?:;|$)/i);
+  const cache = headers.get('cache-control') ?? '';
+  // Fail closed on quoted extensions instead of interpreting their field lists.
+  assert.ok(
+    !cache.includes('"') &&
+      cache.split(',').some((value) => value.trim().toLowerCase() === 'immutable'),
+    'Missing immutable cache directive'
+  );
+}

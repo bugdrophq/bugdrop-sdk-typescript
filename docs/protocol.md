@@ -410,7 +410,8 @@ against their checksum-pinned Widget URLs.
 ### Offline SDK release fixtures
 
 The [packed baseline](../test/widget-release/packed-baseline.test.mjs) exercises the root and
-opt-in loaders with no URL override. Both use contract version 1 and the immutable default
+opt-in loaders with no URL override. Both use contract version 1. The candidate checks the
+reviewed selection record when present. The historical archive always requires the default
 `ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0`. Root can retry a
 refused binding. Opt-in sends frozen SDK metadata and spends its one attempt per submission
 ID even on refusal. A synthetic script load in JSDOM exercises the controller without
@@ -426,7 +427,8 @@ BUGDROP_BASELINE_030_TARBALL=/path/to/bugdrop-0.3.0.tgz \
 
 The historical archive must have SHA-256
 `2dee87066238e4363288403669cd406c67642eacb769b218cdf135de9f395fad`.
-Disposable repacks compare every installed file against the starting package. A README-only
+The server comparison rebuilds the same sources at both package versions to account for
+the embedded version without exempting generated files. Disposable repacks compare every installed file against the starting package. A README-only
 change after a transport change still requires delivery review. The maintenance control
 starts again from the original package and changes only the README.
 

@@ -11,6 +11,7 @@ import {
   selectedFiles,
   validateRequest,
   verifyCanonical,
+  verifyHostHeaders,
 } from './widget-release/selection.mjs';
 
 const sdk = 'bugdrophq/bugdrop-sdk-typescript',
@@ -114,7 +115,7 @@ const response = await fetch(immutable(request.digest), {
   signal: AbortSignal.timeout(20000),
 });
 assert.equal(response.status, 200);
-assert.match(response.headers.get('cache-control') ?? '', /\bimmutable\b/i);
+verifyHostHeaders(response.headers);
 verifyCanonical(
   request,
   plan,

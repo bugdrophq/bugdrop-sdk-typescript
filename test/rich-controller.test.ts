@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
+import type { ManagedWidgetAPI } from '../packages/browser/src/index.js';
 import api from '../packages/contracts/fixtures/widget-public-api.v1.json';
 const options = {
   applicationId: '40000000-0000-4000-8000-000000000001',
@@ -132,7 +133,9 @@ it('publishes no callbacks if the browser refuses script URL assignment', async 
 it('refuses rich readiness for a directly constructed V1 controller', async () => {
   const { BugDropController } = await import('../packages/browser/src/index.js');
   const legacy = Object.fromEntries(api.methods.map((key) => [key, vi.fn()]));
-  const client = new BugDropController(Promise.resolve(legacy as never), true);
+  const v1 = legacy as unknown as ManagedWidgetAPI;
+  // @ts-expect-error A V1 object is not enough to construct a rich controller.
+  const client = new BugDropController(Promise.resolve(v1), true);
   await expect(client.ready).rejects.toThrow(/rich/);
 });
 it('revokes both callbacks if attaching the script throws', async () => {
@@ -148,4 +151,15 @@ it('revokes both callbacks if attaching the script throws', async () => {
     attach.mockRestore();
   }
   expect(globals()).toEqual(before);
+});
+it('preserves call order across the readiness microtask', async () => {
+  const { BugDropController } = await import('../packages/browser/src/index.js');
+  const calls: string[] = [];
+  const widget = Object.fromEntries(api.methods.map((key) => [key, () => calls.push(key)]));
+  const client = new BugDropController(Promise.resolve(widget as never));
+  const opened = client.open();
+  await Promise.resolve();
+  const closed = client.close();
+  await Promise.all([opened, closed]);
+  expect(calls).toEqual(['open', 'close']);
 });

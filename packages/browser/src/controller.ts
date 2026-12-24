@@ -21,6 +21,8 @@ export class BugDropController {
 
   #rich?: RichWidgetAPI;
   #loaded?: HostedWidgetApi;
+  constructor(apiPromise: Promise<RichWidgetAPI>, rich: true);
+  constructor(apiPromise: Promise<HostedWidgetApi>);
   constructor(apiPromise: Promise<HostedWidgetApi>, rich = false) {
     this.#apiPromise = apiPromise.then((api) => {
       if (rich) {
@@ -48,31 +50,37 @@ export class BugDropController {
     return this.#registrations().registerVariant(config);
   }
 
-  async open(): Promise<void> {
-    (this.#loaded ?? (await this.#apiPromise)).open();
+  // Do not let a synchronous gesture overtake an earlier call waiting at readiness.
+  #pending = 0;
+  async #invoke<T>(invoke: (api: HostedWidgetApi) => T): Promise<T> {
+    if (this.#loaded && !this.#pending) return invoke(this.#loaded);
+    this.#pending++;
+    try {
+      return invoke(await this.#apiPromise);
+    } finally {
+      this.#pending--;
+    }
   }
 
-  async close(): Promise<void> {
-    (this.#loaded ?? (await this.#apiPromise)).close();
+  open(): Promise<void> {
+    return this.#invoke((api) => api.open());
   }
-
-  async hide(): Promise<void> {
-    (this.#loaded ?? (await this.#apiPromise)).hide();
+  close(): Promise<void> {
+    return this.#invoke((api) => api.close());
   }
-
-  async show(): Promise<void> {
-    (this.#loaded ?? (await this.#apiPromise)).show();
+  hide(): Promise<void> {
+    return this.#invoke((api) => api.hide());
   }
-
-  async isOpen(): Promise<boolean> {
-    return (this.#loaded ?? (await this.#apiPromise)).isOpen();
+  show(): Promise<void> {
+    return this.#invoke((api) => api.show());
   }
-
-  async isButtonVisible(): Promise<boolean> {
-    return (this.#loaded ?? (await this.#apiPromise)).isButtonVisible();
+  isOpen(): Promise<boolean> {
+    return this.#invoke((api) => api.isOpen());
   }
-
-  async setTheme(mode: BugDropTheme): Promise<void> {
-    (this.#loaded ?? (await this.#apiPromise)).setTheme(mode);
+  isButtonVisible(): Promise<boolean> {
+    return this.#invoke((api) => api.isButtonVisible());
+  }
+  setTheme(mode: BugDropTheme): Promise<void> {
+    return this.#invoke((api) => api.setTheme(mode));
   }
 }

@@ -1,6 +1,7 @@
 import type {
   ManagedWidgetAPI as HostedWidgetApi,
   SessionProvider,
+  RichWidgetAPI,
 } from './widget-rich.generated.js';
 import { BugDropController, hasRegistrations } from './controller.js';
 export { BugDropController };
@@ -100,7 +101,10 @@ export function initialize(
     initializing = false;
   }
   activeMode = mode;
-  activeController = new BugDropController(apiPromise, !!session);
+  // With a session, finish() requires both the scoped ACK and registration methods.
+  activeController = session
+    ? new BugDropController(apiPromise as Promise<RichWidgetAPI>, true)
+    : new BugDropController(apiPromise);
   activeSession = session;
   activeApplicationId = options.applicationId;
   activePresentation = presentation;

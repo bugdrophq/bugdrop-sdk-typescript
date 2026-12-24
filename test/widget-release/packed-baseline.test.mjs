@@ -1,3 +1,4 @@
+import { rebuild } from '../../scripts/widget-release/version.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -122,11 +123,26 @@ test('packed V1 defaults, provider attempts and six public entry points', async 
   if (process.env.BUGDROP_BASELINE_030_TARBALL) {
     const local = await installConsumer(repository);
     t.after(() => local.close());
-    const server = async (archive) =>
-      Object.entries(await inventory(archive))
+    // Server bundles include the SDK version. Compare the same source at
+    // the historical version so a version bump cannot mask a server change.
+    const server = (files) =>
+      Object.entries(files)
         .filter(([name]) => name.startsWith('dist/server/'))
         .sort();
-    assert.deepEqual(await server(local), await server(consumer));
+    const original = server(await inventory(consumer));
+    assert.ok(original.length);
+    const historical = await rebuild(consumer.versions.browser);
+    const unpack = ({ files }) =>
+      Object.fromEntries(
+        Object.entries(files).map(([name, hash]) => [name.slice('package/'.length), hash])
+      );
+    assert.deepEqual(server(unpack(historical)), original);
+    const current =
+      local.versions.browser === consumer.versions.browser
+        ? historical
+        : await rebuild(local.versions.browser);
+    const shipped = server(await inventory(local));
+    assert.deepEqual(shipped, server(unpack(current)));
   }
 });
 

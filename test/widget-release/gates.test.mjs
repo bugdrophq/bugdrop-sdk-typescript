@@ -223,3 +223,23 @@ test('Widget v1 signed scope is bound to the exact release and current protected
     );
   }
 });
+test('manual selection requires an actual immutable response directive', async () => {
+  const { verifyHostHeaders } = await import('../../scripts/widget-release/selection.mjs');
+  const headers = (cache) =>
+    new Headers({
+      'Content-Type': 'application/javascript; charset=UTF-8',
+      'Cache-Control': cache,
+    });
+  verifyHostHeaders(headers('public, max-age=31536000, IMMUTABLE'));
+  for (const value of [
+    'public, x-immutable=false',
+    'private="immutable", no-store',
+    'private="foo,immutable,bar"',
+    'public, immutable=true',
+    'no-store',
+  ])
+    assert.throws(() => verifyHostHeaders(headers(value)));
+  assert.throws(() =>
+    verifyHostHeaders(new Headers({ 'cache-control': 'immutable', 'content-type': 'text/html' }))
+  );
+});
