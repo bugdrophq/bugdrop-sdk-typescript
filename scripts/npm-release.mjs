@@ -1,3 +1,5 @@
+import { verifyHostHeaders } from './widget-release/selection.mjs';
+import { rebuild } from './widget-release/version.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -43,8 +45,12 @@ async function qualifyArchive(browser, archive, digest, packageVersion, widget) 
     assert.equal(consumer.versions.browser, packageVersion);
     const result = await qualifyReleaseCandidate(browser, consumer, widget);
     for (const entry of result.entries) {
-      assert.match(entry.contentType ?? '', /^application\/javascript(?:;|$)/i);
-      assert.match(entry.cacheControl ?? '', /(?:^|,\s*)immutable(?:,|$)/i);
+      verifyHostHeaders(
+        new Headers({
+          'content-type': entry.contentType ?? '',
+          'cache-control': entry.cacheControl ?? '',
+        })
+      );
     }
     return { version: packageVersion, digest, widget, ...result };
   } finally {
@@ -110,7 +116,11 @@ if (command === 'preflight') {
         previousVersion,
         previousWidget
       );
-      console.log(JSON.stringify({ candidate, previous: baseline }, null, 2));
+      const rebuilt =
+        currentWidget.sha256 === previousWidget.sha256 && version !== previousVersion
+          ? { previous: await rebuild(previousVersion), candidate: await rebuild(version) }
+          : undefined;
+      console.log(JSON.stringify({ candidate, previous: baseline, rebuilt }, null, 2));
     } finally {
       await browser.close();
     }

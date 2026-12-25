@@ -1,3 +1,5 @@
+import { immutable } from '../../scripts/widget-release/selection.mjs';
+import { candidatePin } from './offline-package.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -39,8 +41,7 @@ const wrong = Buffer.from(approved.toString().replace("['approved']", "['incorre
 const legacy = Buffer.from(`globalThis.widgetExecutions = ['stable-alias']; ${api}`);
 const approvedDigest = '058d75eae61514573702ee967f65dd93a1829d70a6eea58034fa997e5c836dd5';
 const pinPath = `/widget.managed.${approvedDigest}.js`;
-const candidateUrl =
-  'https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js';
+const candidateUrl = immutable(candidatePin);
 
 function readFromFixture(expectedUrl, fixture) {
   return (route, asset) => {

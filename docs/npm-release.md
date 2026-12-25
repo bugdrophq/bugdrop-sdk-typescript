@@ -37,3 +37,37 @@ workflow `npm-release.yml`, and environment `npm-release`.
 
 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) ·
 [Verifying npm provenance](https://docs.npmjs.com/viewing-package-provenance/)
+
+## Selection and publication holds
+
+Ordinary publication is paused pending unified Widget adoption. The shipped default stays
+at the verified 0.3.0 digest. A Widget release cannot change it. The manual
+`select-widget.yml` workflow runs on SDK main and defaults to read-only verification of
+the released version, exact digest, previous pin and SDK base. It checks the immutable host,
+release assets, deployment attestation and canonical source ancestry. A separately built
+legacy asset cannot qualify. Both selection and packed qualification require the immutable
+host's JavaScript MIME type and its three cache directives in any order (`public`,
+`immutable` and a positive `max-age`).
+
+Only a separately approved request may produce a patch for review. The protected host
+readback must occur within the active approval window. The patch files are the loader
+and the dispatch audit record. A version change belongs in a separate reviewed change before
+selection. CI compares the exact diff to the approved request. A rollback needs fresh
+approval and an eligible retained artifact. No selection job can push, merge or publish.
+
+Publication checks both packed defaults, the cumulative source and archive differences from
+the verified public release, the reviewed tree on adoption and a separate approval for the
+exact package. An unexplained or mixed change requires delivery evidence. Only positively
+identified integration changes with the same pin can avoid that proof. A README change
+with the required version bump must reproduce both packed inventories apart from the
+README. Preparation rebuilds the same clean source at each version. The gate checks that
+only the browser workspace version fields changed in the manifest and lockfile, and that
+no other source or dependency changed since the verified release. The first unified SDK
+requires selection. Delivery and adoption require the matching signed
+[Widget v1 record](https://github.com/bugdrophq/bugdrop/blob/f530202ec548ef3b7d6f6856b02c4fe317a77677/scripts/parity/evidence.mjs)
+as compact dispatch input. A local comparison or a rehearsal cannot authorize publication.
+
+The protected approval and verification adapter is intentionally unprovisioned. Patch
+generation, pin changes and publication fail closed until it is separately established.
+No workflow input can configure trust. An urgent old-pin fix would require a separate
+maintenance decision, restoration of the verified public product baseline and renewed review.

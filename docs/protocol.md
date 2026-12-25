@@ -401,8 +401,90 @@ the default Widget URL as in 0.2.2. The normal SDK version header and opt-in ver
 identify the installed version. Existing opt-in catalog normalization applies to versions
 outside the configured catalog.
 
-The Widget parity suite pinned by SDK CI at `dfad63ae5a12449d12ae6c4d2373f60c6f754146`
+The Widget parity suite pinned by SDK CI at `f530202ec548ef3b7d6f6856b02c4fe317a77677`
 reads `packages/browser/package.json`, packs the declared workspace name, and compares the
 presentation declaration to the Widget's source before exercising both browser exports.
 The SDK release gate also uses the prior public SDK archive and compares both versions
 against their checksum-pinned Widget URLs.
+
+### Offline SDK release fixtures
+
+The [packed baseline](../test/widget-release/packed-baseline.test.mjs) exercises the root and
+opt-in loaders with no URL override. Both use contract version 1. The candidate checks the
+reviewed selection record when present. The historical archive always requires the default
+`ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0`. Root can retry a
+refused binding. Opt-in sends frozen SDK metadata and spends its one attempt per submission
+ID even on refusal. A synthetic script load in JSDOM exercises the controller without
+fetching the hosted script or submitting a report.
+
+After `npm run build`, run the fixtures against the local pack or supply the published
+`@bugdrophq/bugdrop@0.3.0` tarball for the historical baseline and server file comparison.
+
+```sh
+BUGDROP_BASELINE_030_TARBALL=/path/to/bugdrop-0.3.0.tgz \
+  node --test test/widget-release/{packed-baseline,manual-selection}.test.mjs
+```
+
+The historical archive must have SHA-256
+`2dee87066238e4363288403669cd406c67642eacb769b218cdf135de9f395fad`.
+The server comparison rebuilds the same sources at both package versions to account for
+the embedded version without exempting generated files. Disposable repacks compare every installed file against the starting package. A README-only
+change after a transport change still requires delivery review. The maintenance control
+starts again from the original package and changes only the README.
+
+The [selection fixture](../test/widget-release/selection-fixture.mjs) models the
+[`classic-widget` record from Widget](https://github.com/bugdrophq/bugdrop/blob/8f19ba0e78631acc65b61ff515ef4932c55fd506/scripts/parity/evidence.mjs).
+A Widget release leaves the SDK default unchanged. The rehearsal separately checks a manual
+SDK request, its current approval, base and previous pin, the canonical release and immutable
+host bytes, and the exact proposed edit. Its clock, approval, provenance and readback are
+synthetic. A host receipt alone supplies no selection authority. Neither the rehearsal nor
+the package binding examples can qualify adoption, hosted delivery or npm publication.
+
+### Explicit rich reports
+
+Only the test suite selects [Widget f530202](https://github.com/bugdrophq/bugdrop/tree/f530202ec548ef3b7d6f6856b02c4fe317a77677).
+Run `node scripts/widget-contract.mjs <widget-root>` after building to verify the source
+hashes, generated public types and controller methods. The generator uses the managed
+receipt and excludes classic Issue results and caller-selected submission IDs.
+The [shared browser specification](https://github.com/bugdrophq/bugdrop/blob/f530202ec548ef3b7d6f6856b02c4fe317a77677/scripts/parity/paired.mjs)
+runs on both packed entries. CI verifies the release-mode test artifact
+`2bf6ccf580772dec48dd7b4f612b1d0e4586baa9057a8884f0df1f7b63480f98`
+before using an explicit test URL. This provides no browser SRI or adoption proof.
+
+Both initializers accept `richReports: { sessionProvider }`. Supply the public application
+UUID. The synchronous provider returns `null` unless the current principal has consented.
+Otherwise return `{ signal, reportConsent: true }` with the same live AbortSignal for that
+session. Abort it on revocation, sign-out or principal change. Widget owns policy refresh,
+collection and routing. Authorization still takes the V1 binding. The opt-in entry retains
+its metadata and one-attempt rule.
+
+An explicit request sets `data-contract-version="2"` and a separate
+`data-session-provider`. The initiating script must dispatch the cancelable
+`bugdrop:rich-ready` event with detail `rich-v1`. Presentation acknowledgment is independent.
+The loader still listens for `bugdrop:ready` and the script load event. Failed loads remove
+both providers and the script. The current npm default lacks rich support, so a rich request
+against it rejects `ready`. There is no automatic fallback or second embed.
+
+Await `controller.ready` before calling `registerFlow` or `registerVariant`. Both return
+Widget handles synchronously. Supply context and initial answers to the handle on each open.
+Call `close()` on the opened instance to cancel and await its `result`. A submitted report
+returns a delivery receipt. Inline variants also support mount, ready, reset and unmount.
+Headless submit returns a receipt. The seven original methods still return promises.
+
+### Isolated candidate fixture
+
+Build with `node scripts/build-candidate-fixture.mjs <archive> <approved-sha256> <new-dir>`.
+The client and server resolve from the verified tarball. Keep the output separate from
+staging and production. The generated identity records the hashes and both flags start
+disabled. On both authenticated HTML and script responses, `X-BugDrop-Candidate` contains
+the SDK archive SHA-256. Different fixture builds can share this value. Independently
+compare the worker artifact and the successful authenticated `GET /fixture.js` body
+with the respective `worker.mjs` and `public/fixture.js` hashes in the approved
+`identity.json`. The worker also checks the script against its embedded client hash and
+returns 503 without an identity header on mismatch.
+Navigation ends consent. A restored page requires a reload and fresh consent.
+The candidate entry reuses login, session and CSRF checks. It requires a dedicated
+issuer service binding and a separate authority that atomically consumes the exact current
+approval before forwarding the request. Approval binds archive digest, application, origin,
+Widget and issuer URLs, submission ID, payload digest and expiry. No public issuer fallback,
+heartbeat or self-service profile is supported. Only isolated test doubles are configured.

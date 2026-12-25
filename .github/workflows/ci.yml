@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -35,6 +36,11 @@ jobs:
 
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
+
+      - name: Check the manual selection boundary
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: node scripts/check-selection.mjs "$BASE"
 
       - name: Run static and supply-chain checks
         run: npm run check
@@ -88,7 +94,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: bugdrophq/bugdrop
-          ref: dfad63ae5a12449d12ae6c4d2373f60c6f754146
+          ref: f530202ec548ef3b7d6f6856b02c4fe317a77677
           path: .widget-parity
           persist-credentials: false
 
@@ -98,8 +104,21 @@ jobs:
           BUGDROP_MANAGED_SDK_ROOT: ${{ github.workspace }}
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          # The managed suite generates files that the release builder rejects as inputs.
+          node scripts/build-widget.js --mode release --version 1.65.2 \
+            --timestamp 2026-12-20T17:35:09Z --target-sha f530202ec548ef3b7d6f6856b02c4fe317a77677 \
+            --repository bugdrophq/bugdrop --output-dir "$RUNNER_TEMP/widget-release"
+          npx playwright install --with-deps chromium webkit firefox
           npm run test:widget:managed
+
+      - name: Verify generated contracts and both packed integrations
+        run: |
+          node scripts/widget-contract.mjs .widget-parity
+          curl -fsS --max-time 30 https://registry.npmjs.org/@bugdrophq/bugdrop/-/bugdrop-0.3.0.tgz -o "$RUNNER_TEMP/public.tgz"
+          curl -fsS --max-time 30 https://widget.bugdrop.dev/widget.managed.ade0221c97c51cc1b9cd28584a4b1b5577d9be1c02218b0739b5563f12fb7ab0.js -o "$RUNNER_TEMP/legacy.js"
+          node scripts/paired-sdk.mjs .widget-parity "$RUNNER_TEMP/widget-release/widget.js" \
+            "$RUNNER_TEMP/paired" "$RUNNER_TEMP/public.tgz" "$RUNNER_TEMP/legacy.js"
+          BUGDROP_BASELINE_030_TARBALL="$RUNNER_TEMP/public.tgz" node --test test/widget-release/packed-baseline.test.mjs
 
       - name: Verify the packed SDK release gate with local fixtures
         env:
