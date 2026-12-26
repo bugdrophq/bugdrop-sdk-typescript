@@ -494,8 +494,9 @@ heartbeat or self-service profile is supported. Only isolated test doubles are c
 The private test operator selects this **fixture build** explicitly. The public package,
 default Widget, ordinary staging and heartbeat select nothing from it. Run
 `node scripts/build-candidate-fixture.mjs <archive> <approved-sha256> <new-dir> --rich-preview-v1 <widget-sha256>`.
-For this rehearsal the only Widget digest is
-`65a2537fea47382d7a5f5058e11547a7a0d9785fa67d7a8d188de63c8a92c1a2`.
+Use the full Widget build from [#538](https://github.com/bugdrophq/bugdrop/pull/538),
+including both MIT notices. Its SHA-256 is
+`0c16842ee3f3f6e3a32222e85ee56b02aad93deea8a43c07e68836bc972bc311`.
 This is a separate test input, never a release selection. Compare all three build hashes
 with independent approval, the actual serving version, and the authenticated response
 bytes before use. The gateway must verify the same Widget bytes on every load.

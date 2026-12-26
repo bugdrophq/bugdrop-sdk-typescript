@@ -10,7 +10,8 @@ import { repository } from './offline-package.mjs';
 
 const origin = 'https://sdk-rich-fixture.bugdrop.dev';
 const gateway = 'https://sdk-rich-preview.bugdrop.dev';
-const pin = '65a2537fea47382d7a5f5058e11547a7a0d9785fa67d7a8d188de63c8a92c1a2';
+const pin = '0c16842ee3f3f6e3a32222e85ee56b02aad93deea8a43c07e68836bc972bc311';
+const previous = '65a2537fea47382d7a5f5058e11547a7a0d9785fa67d7a8d188de63c8a92c1a2';
 async function prepare(t) {
   const consumer = await installConsumer(repository);
   t.after(() => consumer.close());
@@ -24,6 +25,7 @@ async function prepare(t) {
       { stdio: 'pipe' }
     );
   }
+  assert.throws(() => build(join(consumer.directory, 'stale'), previous), /Widget pin/);
   build(out, pin);
   const identity = JSON.parse(await readFile(join(out, 'identity.json')));
   assert.equal(identity.profile, 'rich-preview-v1');
@@ -119,6 +121,7 @@ async function prepare(t) {
     { CAPABILITY_SERVICE: null },
     { HEARTBEAT_BUILD: '0'.repeat(40) },
     { SELF_SERVICE_BINDING: '1' },
+    { WIDGET_URL: env.WIDGET_URL.replace(pin, previous) },
     { WIDGET_URL: env.WIDGET_URL + '?next' },
     { BUGDROP_CAPABILITY_ENDPOINT: origin },
     { CANDIDATE_APPROVAL: {} },
