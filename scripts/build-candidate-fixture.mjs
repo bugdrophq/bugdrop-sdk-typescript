@@ -11,7 +11,7 @@ assert.ok(!rest.length && (flag === undefined || rich), 'Unsupported fixture pro
 if (rich)
   assert.equal(
     widgetSha256,
-    '65a2537fea47382d7a5f5058e11547a7a0d9785fa67d7a8d188de63c8a92c1a2',
+    '0c16842ee3f3f6e3a32222e85ee56b02aad93deea8a43c07e68836bc972bc311',
     'Unapproved Widget pin'
   );
 const entryName = rich ? 'rich-preview' : 'candidate';
