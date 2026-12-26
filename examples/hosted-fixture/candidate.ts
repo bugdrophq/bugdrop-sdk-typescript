@@ -4,7 +4,7 @@ export { FixtureState } from './state.js';
 
 declare const ARCHIVE_SHA256: string;
 declare const CLIENT_SHA256: string;
-interface Approval {
+export interface Approval {
   archiveDigest: string;
   applicationId: string;
   origin: string;
@@ -16,7 +16,7 @@ interface Approval {
 }
 interface CandidateEnv extends FixtureEnv {
   CANDIDATE_ENABLED?: string;
-  CANDIDATE_APPROVAL?: Approval;
+  CANDIDATE_APPROVAL?: Approval | (() => Promise<Approval>);
   // A separate trusted authority must atomically consume the exact, still-live grant.
   CANDIDATE_AUTHORITY?: { consume(approval: Approval): Promise<boolean> };
 }
@@ -46,10 +46,12 @@ export default {
       ...env,
       CAPABILITY_SERVICE: {
         async fetch(outbound: Request) {
-          const grant = env.CANDIDATE_APPROVAL;
+          if (outbound.signal.aborted || env.CANDIDATE_ENABLED !== 'true') return unavailable();
+          const source = env.CANDIDATE_APPROVAL;
+          const grant = typeof source === 'function' ? await source() : source;
           const now = Date.now();
           if (
-            env.CANDIDATE_ENABLED !== 'true' ||
+            outbound.signal.aborted ||
             !grant ||
             !Number.isSafeInteger(grant.expires) ||
             grant.expires <= now ||
