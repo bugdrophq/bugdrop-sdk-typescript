@@ -488,3 +488,49 @@ issuer service binding and a separate authority that atomically consumes the exa
 approval before forwarding the request. Approval binds archive digest, application, origin,
 Widget and issuer URLs, submission ID, payload digest and expiry. No public issuer fallback,
 heartbeat or self-service profile is supported. Only isolated test doubles are configured.
+
+### Isolated rich qualification v1
+
+The private test operator selects this **fixture build** explicitly. The public package,
+default Widget, ordinary staging and heartbeat select nothing from it. Run
+`node scripts/build-candidate-fixture.mjs <archive> <approved-sha256> <new-dir> --rich-preview-v1 <widget-sha256>`.
+For this rehearsal the only Widget digest is
+`65a2537fea47382d7a5f5058e11547a7a0d9785fa67d7a8d188de63c8a92c1a2`.
+This is a separate test input, never a release selection. Compare all three build hashes
+with independent approval, the actual serving version, and the authenticated response
+bytes before use. The gateway must verify the same Widget bytes on every load.
+
+Use the generated Worker and client with a fresh private state namespace, Worker-first
+assets and Node compatibility. Do not use the ordinary fixture deployment files.
+Both enable flags start false. Check closed requests over HTTPS before enabling
+anything. Route only the approved window on `https://sdk-rich-fixture.bugdrop.dev`.
+The permitted origin for the Widget and issuer is `https://sdk-rich-preview.bugdrop.dev`,
+at `/assets/bugdrop/<widget-sha256>/widget.js` and `/v1/submission-capabilities`
+respectively. The issuer transport must use the private service binding. Keep both
+self-service and heartbeat absent. See the [fixture login requirements](../examples/hosted-fixture/README.md).
+
+The operator provides lowercase UUIDv4 run and application IDs, the reporter version
+metadata binding and a fixed positive epoch-millisecond start and end at most twenty
+minutes apart. The existing customer handler checks the session, CSRF, rate, lease and
+binding. Only this entry requests the staging environment. After these checks a private
+authority must enforce both calls against a single independent, immutable approval.
+
+- `readRichV1` receives the exact version-1 [session fields](../examples/hosted-fixture/rich-preview.ts).
+  Bind the session to the lowercase SHA-256 of the authenticated session's ASCII CSRF
+  value, without retaining the raw value. Require the exact reporter deployment, run,
+  SDK archive, client, endpoints, application, window and staging environment. Return
+  those fields plus only the approved submission ID and payload digest, or deny.
+- `consumeRichV1` accepts that exact record. Verify continued authority and the armed
+  approval, atomically consume once and return true only to the successful caller.
+  Preserve consumption after timeouts, lost replies and cancellation. Close independently
+  at expiry or earlier on failure. Neither RPC may be exposed to the browser.
+
+The root provider rejects its first callback locally. Observe only the frozen submission
+ID and payload digest. The Widget reads the matching held or armed root authorization
+from the same consent signal. Verify the synthetic report and seal out of band, dismiss
+the paused dialog, explicitly allow once, reopen and choose Try Again within ten seconds.
+The hold does not extend an earlier Widget deadline. Changed bindings, navigation and
+expiry end the hold. Spending precedes any authorization request. Never synthesize a
+second report or retry an uncertain exchange. Reconcile the independent records, close
+the authority, disable both gates and verify closure. This repository neither operates
+that authority nor treats a closed probe as evidence of actual delivery.

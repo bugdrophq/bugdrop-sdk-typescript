@@ -5,7 +5,16 @@ import { build } from 'esbuild';
 import { installBrowserArchive } from './integration/packed-consumer.mjs';
 import { sha256 } from './integration/verified-script.mjs';
 
-const [archive, digest, directory] = process.argv.slice(2);
+const [archive, digest, directory, flag, widgetSha256, ...rest] = process.argv.slice(2);
+const rich = flag === '--rich-preview-v1';
+assert.ok(!rest.length && (flag === undefined || rich), 'Unsupported fixture profile');
+if (rich)
+  assert.equal(
+    widgetSha256,
+    '65a2537fea47382d7a5f5058e11547a7a0d9785fa67d7a8d188de63c8a92c1a2',
+    'Unapproved Widget pin'
+  );
+const entryName = rich ? 'rich-preview' : 'candidate';
 const sdk = '@bugdrophq/bugdrop';
 const consumer = await installBrowserArchive(resolve(archive), digest, sdk);
 try {
@@ -13,8 +22,8 @@ try {
   const root = join(consumer.directory, 'node_modules', sdk, 'dist');
   const hashes = {};
   for (const [entry, file, browser] of [
-    ['candidate-client', 'public/fixture.js', true],
-    ['candidate', 'worker.mjs', false],
+    [entryName + '-client', 'public/fixture.js', true],
+    [entryName, 'worker.mjs', false],
   ]) {
     const outfile = join(directory, file);
     const alias = browser
@@ -29,6 +38,7 @@ try {
       outfile,
       define: {
         ARCHIVE_SHA256: JSON.stringify(digest),
+        ...(rich ? { WIDGET_SHA256: JSON.stringify(widgetSha256) } : {}),
         ...(!browser ? { CLIENT_SHA256: JSON.stringify(hashes['public/fixture.js']) } : {}),
       },
       metafile: true,
@@ -46,6 +56,7 @@ try {
     JSON.stringify({
       version: 1,
       archiveDigest: digest,
+      ...(rich ? { profile: 'rich-preview-v1', widgetSha256 } : {}),
       hashes,
       FIXTURE_ENABLED: 'false',
       CANDIDATE_ENABLED: 'false',

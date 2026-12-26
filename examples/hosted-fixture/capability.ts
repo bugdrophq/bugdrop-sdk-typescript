@@ -2,6 +2,8 @@ import { createV1Handler } from '../v1-backend/handler.js';
 import { readBackendBinding } from './backend-binding.js';
 import { callState } from './state-client.js';
 import type { FixtureEnv, FixtureStub, FixtureExecutionContext } from './types.js';
+// Only the isolated candidate entry can opt in. Deployment variables are string keys.
+export const richStaging = Symbol('rich-preview-v1');
 function denied() {
   return new Response('{"error":"unable_to_authorize_bugdrop"}', {
     status: 502,
@@ -10,7 +12,7 @@ function denied() {
 }
 export async function capability(
   request: Request,
-  env: FixtureEnv,
+  env: FixtureEnv & { [richStaging]?: true },
   stub: FixtureStub,
   id: string | null,
   context?: FixtureExecutionContext
@@ -28,6 +30,7 @@ export async function capability(
         endpoint: env.BUGDROP_CAPABILITY_ENDPOINT,
         timeoutMs: 18_000,
         admission: 'managed-v1',
+        ...(service && env[richStaging] ? { environment: 'staging' } : {}),
         ...(service
           ? {
               fetch: async (input, init) => {
@@ -53,7 +56,10 @@ export async function capability(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
-      const inbound = new Request(request, { signal: controller.signal });
+      const signal = env[richStaging]
+        ? AbortSignal.any([request.signal, controller.signal])
+        : controller.signal;
+      const inbound = new Request(request, { signal });
       return await Promise.race([
         handler(inbound),
         new Promise<Response>((resolve) =>
