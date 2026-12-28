@@ -112,12 +112,19 @@ async function approved(session: Session, control: Control): Promise<Approval> {
 function guarded(request: Request, env: Env, scope: Scope) {
   const control = env.RICH_AUTHORITY;
   const service = env.CAPABILITY_SERVICE;
+  const state = env.FIXTURE_STATE;
+  const prefix = `rich-v1:${scope.runId}:${scope.applicationId}:${scope.deploymentId}`;
   function live() {
     return active(scope) && !request.signal.aborted;
   }
   return {
     ...env,
     [richStaging]: true as const,
+    // Keep the shared fixture's sessions and submission leases inside this run.
+    FIXTURE_STATE: {
+      idFromName: (name: string) => state.idFromName(`${prefix}:${name}`),
+      get: (id: unknown) => state.get(id),
+    },
     async CANDIDATE_APPROVAL() {
       const csrf = request.headers.get('X-BugDrop-CSRF-Token');
       if (!csrf || !live()) throw Error('Unavailable');

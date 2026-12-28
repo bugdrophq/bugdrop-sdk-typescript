@@ -497,12 +497,18 @@ default Widget, ordinary staging and heartbeat select nothing from it. Run
 Use the full Widget build from [#538](https://github.com/bugdrophq/bugdrop/pull/538),
 including both MIT notices. Its SHA-256 is
 `0c16842ee3f3f6e3a32222e85ee56b02aad93deea8a43c07e68836bc972bc311`.
-This is a separate test input, never a release selection. Compare all three build hashes
-with independent approval, the actual serving version, and the authenticated response
-bytes before use. The gateway must verify the same Widget bytes on every load.
+This is a separate test input, never a release selection. Verify the SDK archive,
+Widget, client and reporter SHA-256 digests separately against independent approval.
+Check the serving version and authenticated response bytes before use. The gateway
+must verify the same Widget bytes on every load.
 
-Use the generated Worker and client with a fresh private state namespace, Worker-first
-assets and Node compatibility. Do not use the ordinary fixture deployment files.
+Use the generated Worker and client with Worker-first assets, Node compatibility and
+a private state namespace dedicated to rich Preview. The namespace can be reused.
+The reporter isolates sessions, rate counters and submission bindings by run,
+application and deployment. Assign a fresh run ID for every attempt. Switching runs
+does not revoke a still-enabled deployment or erase its stored state. Close the
+previous authority and disable both gates before starting the next run.
+Do not use the ordinary fixture deployment files.
 Both enable flags start false. Check closed requests over HTTPS before enabling
 anything. Route only the approved window on `https://sdk-rich-fixture.bugdrop.dev`.
 The permitted origin for the Widget and issuer is `https://sdk-rich-preview.bugdrop.dev`,
