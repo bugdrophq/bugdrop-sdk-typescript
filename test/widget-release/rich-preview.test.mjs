@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { installConsumer } from '../../scripts/integration/packed-consumer.mjs';
 import { sha256 } from '../../scripts/integration/verified-script.mjs';
 import { repository } from './offline-package.mjs';
+import { fixtureNamespace, signIn } from './rich-preview-session.mjs';
 
 const origin = 'https://sdk-rich-fixture.bugdrop.dev';
 const gateway = 'https://sdk-rich-preview.bugdrop.dev';
@@ -43,13 +44,6 @@ async function prepare(t) {
   const client = await readFile(join(out, 'public/fixture.js'));
   assert.equal(sha256(client), identity.hashes['public/fixture.js']);
   assert.equal(sha256(await readFile(join(out, 'worker.mjs'))), identity.hashes['worker.mjs']);
-  const store = new Map();
-  const storage = {
-    get: (k) => store.get(k),
-    put: (k, v) => store.set(k, v),
-    transaction: (fn) => fn(storage),
-  };
-  const state = new FixtureState({ storage });
   const bound = { submissionId: crypto.randomUUID(), payloadDigest: 'A'.repeat(43) };
   const calls = [],
     reads = [],
@@ -71,7 +65,7 @@ async function prepare(t) {
       '.' +
       Buffer.alloc(32, 2).toString('base64url'),
     BUGDROP_CAPABILITY_ENDPOINT: gateway + '/v1/submission-capabilities',
-    FIXTURE_STATE: { idFromName: (n) => n, get: () => state },
+    FIXTURE_STATE: fixtureNamespace(FixtureState),
     ASSETS: { fetch: async () => new Response(client) },
     CAPABILITY_SERVICE: {
       async fetch(r) {
@@ -129,37 +123,68 @@ async function prepare(t) {
   ])
     assert.equal((await run('/', {}, bad)).status, 503);
   assert.equal((await run('/fixture.js')).status, 502);
-  const login = await run('/login', {
-    method: 'POST',
-    headers: { origin, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'password=' + env.OPERATOR_PASSWORD,
-  });
-  assert.equal(login.status, 303);
-  const cookie = login.headers.get('set-cookie').split(';')[0];
-  const html = await run('/', { headers: { cookie } });
-  assert.equal(html.headers.get('x-bugdrop-widget'), pin);
-  const text = await html.text();
-  assert.ok(!text.includes(env.OPERATOR_PASSWORD) && !text.includes(env.BUGDROP_API_KEY));
-  assert.ok(!client.includes(env.BUGDROP_API_KEY) && !client.includes('consumeRichV1'));
-  const csrf = text.match(/data-csrf="([^"]+)"/)[1];
-  const script = await run('/fixture.js', { headers: { cookie } });
-  assert.equal(script.status, 200);
-  assert.deepEqual(Buffer.from(await script.arrayBuffer()), client);
-  const headers = {
-    cookie,
-    origin,
-    'sec-fetch-site': 'same-origin',
-    'content-type': 'application/json',
-    'x-bugdrop-csrf-token': csrf,
-  };
+  const login = (changes) => signIn(run, env, client, changes);
+  const { text, headers, csrf } = await login();
   const post = (changes = {}, opts = {}) =>
     run(
       '/api/bugdrop-capability/v1',
       { method: 'POST', headers, body: JSON.stringify(bound), ...opts },
       changes
     );
-  return { text, client, env, bound, post, headers, reads, calls, attempts, csrf };
+  return { text, client, env, bound, post, headers, reads, calls, attempts, csrf, run, login };
 }
+
+test('a rich login stays within one run, application and deployment', async (t) => {
+  const { run, headers, post, reads, attempts, calls, env } = await prepare(t);
+  const previous = { headers: { cookie: headers.cookie } };
+  const assets = t.mock.method(env.ASSETS, 'fetch');
+  for (const change of [
+    { RUN_ID: crypto.randomUUID() },
+    { APPLICATION_ID: crypto.randomUUID() },
+    { REPORTER_VERSION: { id: crypto.randomUUID() } },
+  ]) {
+    const page = await run('/', previous, change);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.ok(html.includes('Operator sign in'), 'Previous login survived a scope change');
+    assert.doesNotMatch(html, /data-csrf|id="open"|fixture\.js/);
+    assert.equal((await run('/fixture.js', previous, change)).status, 502);
+    assert.equal((await post(change)).status, 502);
+  }
+  assert.equal(assets.mock.callCount(), 0);
+  assert.deepEqual([reads, attempts, calls], [[], [], []]);
+});
+
+test('a pending authorization cannot reserve a submission in the next run', async (t) => {
+  const { login, env, run, post, csrf, reads, attempts, calls } = await prepare(t);
+  const next = { RUN_ID: crypto.randomUUID() };
+  const fresh = await login(next);
+  assert.notEqual(fresh.csrf, csrf);
+  const { headers } = fresh;
+  assert.equal(await (await run('/', { headers }, next)).text(), fresh.text);
+  const stale = { ...headers, 'x-bugdrop-csrf-token': csrf };
+  assert.equal((await post(next, { headers: stale })).status, 502);
+  assert.deepEqual([reads, attempts, calls], [[], [], []]);
+
+  // Run A holds its lease while run B authorizes the same submission ID.
+  let second;
+  const first = await post({
+    RICH_AUTHORITY: {
+      ...env.RICH_AUTHORITY,
+      async readRichV1() {
+        second = await post(next, { headers });
+        return null;
+      },
+    },
+  });
+  assert.equal(first.status, 502);
+  assert.equal(second?.status, 200);
+  assert.equal(reads.length, 1);
+  assert.equal(reads[0].runId, next.RUN_ID);
+  assert.equal(reads[0].sessionDigest, sha256(fresh.csrf));
+  assert.equal(attempts.length, 1);
+  assert.equal(calls.length, 1);
+});
 
 test('rich fixture selects a closed packed profile and binds the approved staging exchange', async (t) => {
   const { env, bound, post, headers, reads, calls, attempts, csrf } = await prepare(t);
